@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "NSCalendarsFullAccessUsageDescription": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment использует календарь, чтобы создать обратный отсчёт для выбранного события."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment uses your calendar to create a countdown for the event you choose."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

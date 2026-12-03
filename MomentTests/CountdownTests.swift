@@ -61,6 +61,31 @@ final class CountdownTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(EventArchive.self, from: JSONEncoder().encode(archive)), archive)
     }
 
+    func testAnnualEventUsesSelectedTimeZoneAcrossDaylightSaving() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let date = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 17)))
+        let event = CountdownEvent(title: "New York", date: date, repeatsAnnually: true,
+                                   repeatMonth: 7, repeatDay: 1,
+                                   repeatTimeZoneID: "America/New_York")
+        let after = try XCTUnwrap(utc.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let expected = try XCTUnwrap(utc.date(from: DateComponents(year: 2027, month: 7, day: 1, hour: 16)))
+        XCTAssertEqual(event.nextOccurrence(after: after, calendar: utc), expected)
+        let restored = try JSONDecoder().decode(CountdownEvent.self, from: JSONEncoder().encode(event))
+        XCTAssertEqual(restored.repeatTimeZoneID, "America/New_York")
+        XCTAssertEqual(restored.nextOccurrence(after: after, calendar: utc), expected)
+    }
+
+    func testAnnualEventWithoutTimeZoneUsesSuppliedCalendar() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 9 * 3600)!
+        let event = CountdownEvent(title: "Birthday", date: now, repeatsAnnually: true,
+                                   repeatMonth: 4, repeatDay: 3, repeatSecondsOfDay: 12 * 3600)
+        let after = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        let expected = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 4, day: 3, hour: 12)))
+        XCTAssertEqual(event.nextOccurrence(after: after, calendar: calendar), expected)
+    }
+
     func testSharedStoreAtomicReplacementAndCorruption() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

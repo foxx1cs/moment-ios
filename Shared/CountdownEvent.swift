@@ -13,6 +13,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
     var repeatMonth: Int?
     var repeatDay: Int?
     var repeatSecondsOfDay: Int?
+    var repeatTimeZoneID: String?
     var category: String
     var photoData: Data?
 
@@ -20,6 +21,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
          symbol: String = "sparkles", theme: EventTheme = .aqua, note: String = "",
          reminderOffsets: [Int] = [], repeatsAnnually: Bool = false,
          repeatMonth: Int? = nil, repeatDay: Int? = nil, repeatSecondsOfDay: Int? = nil,
+         repeatTimeZoneID: String? = nil,
          category: String = "personal", photoData: Data? = nil) {
         self.id = id
         self.title = title
@@ -30,9 +32,14 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         self.note = note
         self.reminderOffsets = reminderOffsets
         self.repeatsAnnually = repeatsAnnually
+        self.repeatTimeZoneID = repeatsAnnually ? repeatTimeZoneID : nil
         self.category = category
         self.photoData = photoData
-        let parts = Calendar.current.dateComponents([.month, .day, .hour, .minute, .second], from: date)
+        var repeatCalendar = Calendar.current
+        if let repeatTimeZoneID, let zone = TimeZone(identifier: repeatTimeZoneID) {
+            repeatCalendar.timeZone = zone
+        }
+        let parts = repeatCalendar.dateComponents([.month, .day, .hour, .minute, .second], from: date)
         self.repeatMonth = repeatsAnnually ? (repeatMonth ?? parts.month) : nil
         self.repeatDay = repeatsAnnually ? (repeatDay ?? parts.day) : nil
         self.repeatSecondsOfDay = repeatsAnnually
@@ -42,7 +49,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, title, date, createdAt, symbol, theme, note, reminderOffsets
-        case repeatsAnnually, repeatMonth, repeatDay, repeatSecondsOfDay
+        case repeatsAnnually, repeatMonth, repeatDay, repeatSecondsOfDay, repeatTimeZoneID
         case category, photoData
     }
 
@@ -62,6 +69,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         repeatMonth = try values.decodeIfPresent(Int.self, forKey: .repeatMonth)
         repeatDay = try values.decodeIfPresent(Int.self, forKey: .repeatDay)
         repeatSecondsOfDay = try values.decodeIfPresent(Int.self, forKey: .repeatSecondsOfDay)
+        repeatTimeZoneID = try values.decodeIfPresent(String.self, forKey: .repeatTimeZoneID)
         if repeatsAnnually && (repeatMonth == nil || repeatDay == nil || repeatSecondsOfDay == nil) {
             let parts = Calendar.current.dateComponents([.month, .day, .hour, .minute, .second], from: date)
             repeatMonth = repeatMonth ?? parts.month
@@ -77,6 +85,10 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
               let day = repeatDay, (1...31).contains(day),
               let seconds = repeatSecondsOfDay, (0..<86_400).contains(seconds) else { return date }
 
+        var calendar = calendar
+        if let repeatTimeZoneID, let zone = TimeZone(identifier: repeatTimeZoneID) {
+            calendar.timeZone = zone
+        }
         let hour = seconds / 3_600
         let minute = seconds / 60 % 60
         let second = seconds % 60

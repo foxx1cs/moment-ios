@@ -1086,7 +1086,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Time zone: %@. The event is saved as a precise moment, so changing time zones won't reset the countdown."
+            "value": "Time zone: %@. The date is saved as an exact moment; changing time zones does not reset the countdown."
           }
         }
       }
@@ -2097,6 +2097,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share link"
+          }
+        }
+      }
+    },
+    "Начать с шаблона": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with a template"
+          }
+        }
+      }
+    },
+    "День рождения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birthday"
+          }
+        }
+      }
+    },
+    "Премьера или игра": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premiere or game"
+          }
+        }
+      }
+    },
+    "Часовой пояс повтора": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recurring time zone"
+          }
+        }
+      }
+    },
+    "Текущий часовой пояс": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current time zone"
           }
         }
       }

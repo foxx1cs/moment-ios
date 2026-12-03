@@ -90,7 +90,8 @@ def generate():
     assets = ref("Moment/Assets.xcassets", "folder.assetcatalog")
     privacy = ref("Moment/PrivacyInfo.xcprivacy", "text.xml")
     localizations = ref("Localization/Localizable.xcstrings", "text.json")
-    file_groups["Localization"] = [localizations]
+    info_localizations = ref("Localization/InfoPlist.xcstrings", "text.json")
+    file_groups["Localization"] = [localizations, info_localizations]
     file_groups["Moment"].extend([assets, privacy])
     base = ref("Config/Shared.xcconfig", "text.xcconfig")
     config_files = [base]
@@ -149,7 +150,7 @@ def generate():
         frameworks = phase(name + ":frameworks", "PBXFrameworksBuildPhase", [])
         resource_files = (
             [build(name + ":assets", assets), build(name + ":privacy", privacy),
-             build(name + ":localizations", localizations)]
+             build(name + ":localizations", localizations), build(name + ":info-localizations", info_localizations)]
             if name == "Moment" else
             [build(name + ":localizations", localizations)]
             if name == "MomentWidgets" else []

@@ -197,6 +197,12 @@
 			"sourceTree" = "<group>";
 			"lastKnownFileType" = "text.json";
 		};
+		9F5CEC833EF00F1FE211E692 = {
+			"isa" = "PBXFileReference";
+			"path" = "Localization/InfoPlist.xcstrings";
+			"sourceTree" = "<group>";
+			"lastKnownFileType" = "text.json";
+		};
 		2C94172D67DA116C7BB32C13 = {
 			"isa" = "PBXFileReference";
 			"path" = "Config/Shared.xcconfig";
@@ -319,6 +325,7 @@
 			"isa" = "PBXGroup";
 			"children" = (
 				F9A138342A0D85067878C934,
+				9F5CEC833EF00F1FE211E692,
 			);
 			"sourceTree" = "<group>";
 			"name" = "Localization";
@@ -488,6 +495,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = F9A138342A0D85067878C934;
 		};
+		A1AE5CEA689889EE21A8A291 = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = 9F5CEC833EF00F1FE211E692;
+		};
 		196B11345E7306858216DCAD = {
 			"isa" = "PBXResourcesBuildPhase";
 			"buildActionMask" = 2147483647;
@@ -495,6 +506,7 @@
 				812D29B88506A296EB6A6063,
 				59BE9C7E3A5319931E77E56F,
 				96C03CA618DDF52180C668A1,
+				A1AE5CEA689889EE21A8A291,
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
