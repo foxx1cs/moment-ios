@@ -195,13 +195,13 @@
 			"isa" = "PBXFileReference";
 			"path" = "Localization/Localizable.xcstrings";
 			"sourceTree" = "<group>";
-			"lastKnownFileType" = "text.json";
+			"lastKnownFileType" = "text.json.xcstrings";
 		};
 		9F5CEC833EF00F1FE211E692 = {
 			"isa" = "PBXFileReference";
 			"path" = "Localization/InfoPlist.xcstrings";
 			"sourceTree" = "<group>";
-			"lastKnownFileType" = "text.json";
+			"lastKnownFileType" = "text.json.xcstrings";
 		};
 		2C94172D67DA116C7BB32C13 = {
 			"isa" = "PBXFileReference";

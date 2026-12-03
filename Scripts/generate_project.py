@@ -89,8 +89,8 @@ def generate():
 
     assets = ref("Moment/Assets.xcassets", "folder.assetcatalog")
     privacy = ref("Moment/PrivacyInfo.xcprivacy", "text.xml")
-    localizations = ref("Localization/Localizable.xcstrings", "text.json")
-    info_localizations = ref("Localization/InfoPlist.xcstrings", "text.json")
+    localizations = ref("Localization/Localizable.xcstrings", "text.json.xcstrings")
+    info_localizations = ref("Localization/InfoPlist.xcstrings", "text.json.xcstrings")
     file_groups["Localization"] = [localizations, info_localizations]
     file_groups["Moment"].extend([assets, privacy])
     base = ref("Config/Shared.xcconfig", "text.xcconfig")
