@@ -455,7 +455,7 @@ private struct EventRow: View {
                         if time.isFinished {
                             Text("Настал")
                         } else if time.days > 0 {
-                            Text("Дней: \(time.days)")
+                            Text(Duration.seconds(time.days * 86_400).formatted(.units(allowed: [.days], width: .wide)))
                         }
                     }
                     .font(.system(size: 10)).foregroundStyle(Palette.muted)

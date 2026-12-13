@@ -18,22 +18,34 @@ final class EventCreationUITests: XCTestCase {
         let title = app.textFields["eventTitleField"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         attachScreenshot(app, name: "New event editor")
+        for template in ["birthday", "travel", "game", "concert"] {
+            XCTAssertTrue(app.buttons["template-" + template].isHittable)
+        }
+        let seconds = app.buttons["editSeconds"]
+        seconds.tap()
+        let wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+        wheel.adjust(toPickerWheelValue: "07")
+        seconds.tap()
         title.tap()
-        title.typeText("Sideload test event")
+        title.typeText("Flight to Tokyo")
         let save = app.buttons["saveEventButton"]
         XCTAssertTrue(save.isEnabled)
         save.tap()
 
         let event = app.buttons["featuredEvent"]
         XCTAssertTrue(event.waitForExistence(timeout: 5))
-        XCTAssertEqual(event.label, "Sideload test event")
+        XCTAssertEqual(event.label, "Flight to Tokyo")
         attachScreenshot(app, name: "Event saved without App Group")
 
         app.terminate()
         app.launchArguments = ["--ui-testing-no-app-group"]
         app.launch()
         XCTAssertTrue(event.waitForExistence(timeout: 10))
-        XCTAssertEqual(event.label, "Sideload test event")
+        XCTAssertEqual(event.label, "Flight to Tokyo")
+        let targetTime = event.value as? String ?? ""
+        XCTAssertNotNil(targetTime.range(of: #":07([^0-9:]|$)"#, options: .regularExpression),
+                        "The selected seconds must survive relaunch, got \(targetTime)")
         XCTAssertFalse(app.alerts.firstMatch.exists)
         attachScreenshot(app, name: "Event persists after relaunch")
 

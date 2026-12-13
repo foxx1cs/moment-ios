@@ -311,16 +311,6 @@
         }
       }
     },
-    "Осталось: %lld дней, %lld часов, %lld минут, %lld секунд": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld days, %2$lld hours, %3$lld minutes, %4$lld seconds remaining"
-          }
-        }
-      }
-    },
     "У хорошего впереди есть точное время.": {
       "localizations": {
         "en": {
@@ -1117,16 +1107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Here"
-          }
-        }
-      }
-    },
-    "Дней: %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld days"
           }
         }
       }
@@ -2587,6 +2567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications are off"
+          }
+        }
+      }
+    },
+    "Осталось: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ remaining"
           }
         }
       }

@@ -120,6 +120,9 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
                 parts.hour = hour
                 parts.minute = minute
                 parts.second = second
+                // A calendar can map a repeated wall-clock minute to the earlier
+                // instant. Prefer the exact occurrence chosen in the editor.
+                if calendar.date(date, matchesComponents: parts) { return date }
                 guard let value = calendar.date(from: parts),
                       calendar.component(.month, from: value) == month,
                       calendar.component(.day, from: value) == candidateDay else { return nil }

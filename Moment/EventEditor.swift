@@ -346,6 +346,8 @@ struct EventEditor: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Секунды")
+            .accessibilityValue(Text(verbatim: String(format: "%02d", seconds)))
             .accessibilityIdentifier("editSeconds")
             if choosingSeconds {
                 Picker("Секунды", selection: $seconds) {

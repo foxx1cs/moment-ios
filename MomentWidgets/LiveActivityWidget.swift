@@ -74,7 +74,7 @@ struct CountdownLiveActivity: Widget {
         _ state: CountdownActivityAttributes.ContentState,
         size: CGFloat
     ) -> some View {
-        Text(timerInterval: state.startedAt...state.targetDate, countsDown: true, showsHours: true)
+        Text(timerInterval: state.timerInterval, countsDown: true, showsHours: true)
             .font(.system(size: size, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .lineLimit(1)

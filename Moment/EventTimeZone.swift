@@ -8,6 +8,7 @@ enum EventTime {
     }
 
     static func keepingWallTime(_ date: Date, from old: Calendar, to new: Calendar) -> Date {
+        guard old.timeZone != new.timeZone else { return date }
         let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
         return new.date(from: old.dateComponents(fields, from: date)) ?? date
     }

@@ -64,14 +64,15 @@ final class LiveActivityManager: ObservableObject {
         let byID = Dictionary(events.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         for activity in Activity<CountdownActivityAttributes>.activities
         where activity.activityState == .active || activity.activityState == .stale {
+            let now = Date.now
             guard let event = byID[activity.attributes.eventID],
-                  canStart(event: event) else {
+                  canStart(event: event, at: now) else {
                 await activity.end(nil, dismissalPolicy: .immediate)
                 continue
             }
-            let targetDate = event.nextOccurrence(after: .now)
+            let targetDate = event.nextOccurrence(after: now)
             let state = CountdownActivityAttributes.ContentState(
-                event: event, targetDate: targetDate, startedAt: Date.now
+                event: event, targetDate: targetDate, startedAt: now
             )
             await activity.update(ActivityContent(state: state, staleDate: targetDate))
         }

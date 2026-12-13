@@ -16,7 +16,14 @@ struct CountdownDisplay: View {
             unit(components.seconds, label: "СЕК")
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Осталось: \(components.days) дней, \(components.hours) часов, \(components.minutes) минут, \(components.seconds) секунд"))
+        .accessibilityLabel(spokenTime)
+    }
+
+    private var spokenTime: Text {
+        guard !components.isFinished else { return Text("Момент настал") }
+        let duration = Duration.seconds(components.totalSeconds)
+        let units = duration.formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .wide))
+        return Text("Осталось: \(units)")
     }
 
     private func unit(_ value: Int, label: LocalizedStringKey) -> some View {

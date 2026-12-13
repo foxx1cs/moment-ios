@@ -147,6 +147,29 @@ final class CountdownTests: XCTestCase {
                        secondMinute.addingTimeInterval(59))
     }
 
+    func testAnnualEventUsesSecondOccurrenceOfRepeatedMinuteWhenChosen() throws {
+        let second = try XCTUnwrap(ISO8601DateFormatter().date(from: "2025-11-02T06:30:42Z"))
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let event = CountdownEvent(title: "Late train", date: second, reminderOffsets: [0],
+                                   repeatsAnnually: true, timeZoneID: newYork.timeZone.identifier,
+                                   repeatStartYear: 2025)
+        let justBefore = second.addingTimeInterval(-1)
+        XCTAssertEqual(EventTime.keepingWallTime(second, from: newYork, to: newYork), second)
+        XCTAssertEqual(event.nextOccurrence(after: justBefore), second)
+        XCTAssertEqual(event.remaining(at: justBefore).totalSeconds, 1)
+        XCTAssertEqual(ReminderPlan.make(events: [event], now: justBefore).first?.fireDate, second)
+        XCTAssertEqual(newYork.component(.year, from: event.nextOccurrence(after: second)), 2026)
+    }
+
+    func testActivityNeverCreatesAReversedTimerInterval() {
+        var state = CountdownActivityAttributes.ContentState(title: "Trip", symbol: "airplane", theme: "aqua",
+                                                             startedAt: now, targetDate: now.addingTimeInterval(1))
+        XCTAssertEqual(state.timerInterval, now...now.addingTimeInterval(1))
+        state.startedAt = now.addingTimeInterval(2)
+        XCTAssertEqual(state.timerInterval, state.targetDate...state.targetDate)
+    }
+
     func testShareTextTracksTimeUntilTheShareRequest() {
         let event = CountdownEvent(title: "Trip", date: now.addingTimeInterval(32))
         let share = EventTextShare(event: event)
