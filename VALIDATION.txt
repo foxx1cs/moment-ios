@@ -1,9 +1,20 @@
-Version: 1.4.0 (build 8)
+Moment for iOS
+Version: 1.5.0 (build 9)
 Architecture: arm64
 Minimum iOS: 17.0
-Build: Xcode 16.4 archive and unsigned IPA packaging
-Simulator tests: focused model tests ran in a preceding workflow; see Actions for results
-Output: Moment-1.4.0.ipa, pending bytes
+Build: Xcode 16.4, iPhoneOS 18.5 SDK, Release, unsigned device archive
+App: com.example.moment
+Widget: com.example.moment.widgets
+Output: Moment-1.5.0.ipa, pending bytes
 SHA-256: pending
 
-Annual reminders are planned as individual dates and replenished on launch, with the earliest 64 retained. Notification taps route to the corresponding event. Live Activities use a system-rendered timer. Exported JSON backups use ISO 8601 dates and import merges by event ID.
+Install the IPA with Sideloadly. Keep the app extension, Apple ID and bundle identifier used for the existing installation. Manual widget configuration works independently of App Groups. Selecting an in-app event in a widget requires shared App Group entitlements.
+
+Checks
+- Project regeneration, Xcode target membership, Swift syntax, resources and both language catalogs.
+- Device bundle identifiers and deployment target compared with the published 1.4.0 IPA.
+- Executable architecture and permissions, embedded widget, localized calendar access descriptions and ZIP integrity.
+- 42 unit tests and two app UI scenarios passed on the final candidate. The native widget setup scenario passed on the preceding Apple Silicon simulator run. On the Intel simulator SpringBoard crashed during its widget placement animation, so that final-candidate widget test did not complete.
+
+Verification limits
+The simulator exercises local folder exchange and persistent bookmarks. Actual iCloud Drive delivery between two devices, installation with a personal signing profile, notification delivery on a locked phone and Live Activities on a physical iPhone require device testing.
