@@ -65,6 +65,16 @@ def main():
         if name not in {"MomentTests", "MomentUITests"}:
             expected |= shared
         check(sources == expected, f"Incorrect source membership in {name}")
+        if name in {"Moment", "MomentWidgets"}:
+            resources = [
+                objects[objects[key]["fileRef"]] for phase in phases
+                if phase["isa"] == "PBXResourcesBuildPhase" for key in phase["files"]
+            ]
+            catalogs = {item["path"] for item in resources
+                        if item.get("lastKnownFileType") == "text.json.xcstrings"}
+            check("Localization/Localizable.xcstrings" in catalogs, f"{name} must compile the UI catalog")
+            if name == "Moment":
+                check("Localization/InfoPlist.xcstrings" in catalogs, "Missing calendar permission catalog")
         configs = objects[target["buildConfigurationList"]]["buildConfigurations"]
         for config_key in configs:
             config = objects[config_key]
@@ -84,6 +94,22 @@ def main():
             deps = [objects[objects[key]["target"]]["name"] for key in target["dependencies"]]
             check("Moment" in deps, "Tests missing app dependency")
     print("PASS app, embedded widget and XCTest target membership/configuration")
+
+    catalog = json.loads((ROOT / "Localization/Localizable.xcstrings").read_text())
+    check(catalog["sourceLanguage"] == "ru", "Unexpected UI source language")
+    placeholder = re.compile(r"%(?:\d+\$)?(lld|ld|d|@|f|u)")
+    for key, item in catalog["strings"].items():
+        if item.get("shouldTranslate") is False:
+            continue
+        english = item.get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value")
+        check(english, f"Missing English translation for {key!r}")
+        check(sorted(placeholder.findall(key)) == sorted(placeholder.findall(english)),
+              f"Incompatible placeholders in translation of {key!r}")
+    permission = json.loads((ROOT / "Localization/InfoPlist.xcstrings").read_text())
+    descriptions = permission["strings"]["NSCalendarsFullAccessUsageDescription"]["localizations"]
+    for language in ["en", "ru"]:
+        check(descriptions[language]["stringUnit"]["value"], f"Missing calendar usage text in {language}")
+    print(f"PASS {len(catalog['strings'])} UI catalog entries and localized permission text")
 
     app_info = plist("Config/Moment-Info.plist")
     widget_info = plist("Config/Widgets-Info.plist")

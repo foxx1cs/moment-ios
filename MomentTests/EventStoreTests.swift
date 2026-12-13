@@ -67,6 +67,47 @@ final class EventStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testVersion140ArchiveSurvivesUpgradeAndEditWithoutAppGroup() throws {
+        try withStores { local, _, directory in
+            // Intentionally encoded as it was in 1.4.0, without new optional fields.
+            let fixture = Data("""
+            {
+              "events": [{
+                "id":"60370BE9-A628-49D6-B933-991E2B5155E8",
+                "title":"День рождения", "date":841053607, "createdAt":802400000.25,
+                "theme":"rose", "symbol":"gift", "note":"Торт",
+                "category":"celebration", "photoData":"AQID", "reminderOffsets":[86400,0],
+                "repeatsAnnually":true, "repeatMonth":8, "repeatDay":27, "repeatSecondsOfDay":36007
+              }],
+              "pinnedID":"60370BE9-A628-49D6-B933-991E2B5155E8"
+            }
+            """.utf8)
+            let file = directory.appendingPathComponent("local.json")
+            try fixture.write(to: file)
+            let store = EventStore(localStoreProvider: { local },
+                                   sharedStoreProvider: { throw SharedStoreError.unavailableGroup },
+                                   reloadWidgets: {})
+            XCTAssertTrue(store.isLoaded)
+            XCTAssertEqual(try Data(contentsOf: file), fixture)
+            var event = try XCTUnwrap(store.events.first)
+            XCTAssertEqual(store.archive.pinnedID, event.id)
+            XCTAssertEqual(event.date, Date(timeIntervalSinceReferenceDate: 841_053_607))
+            XCTAssertEqual(event.createdAt, Date(timeIntervalSinceReferenceDate: 802_400_000.25))
+            XCTAssertEqual(event.repeatSecondsOfDay, 36_007)
+            XCTAssertEqual(event.note, "Торт")
+            XCTAssertEqual(event.photoData, Data([1, 2, 3]))
+            XCTAssertEqual(event.reminderOffsets, [86_400, 0])
+            XCTAssertNil(event.timeZoneID)
+            XCTAssertNil(event.repeatStartYear)
+            event.title = "Праздник"
+            // The test host must never register a real notification.
+            event.reminderOffsets = []
+            XCTAssertTrue(store.save(event))
+            XCTAssertEqual(try local.read(), EventArchive(events: [event], pinnedID: event.id))
+        }
+    }
+
+    @MainActor
     func testLocalDataWinsOverOldWidgetCopy() throws {
         try withStores { local, shared, _ in
             let event = CountdownEvent(title: "Локальное событие", date: .now.addingTimeInterval(3600))
