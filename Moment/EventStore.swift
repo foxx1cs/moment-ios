@@ -46,7 +46,7 @@ final class EventStore: ObservableObject {
         reload()
     }
 
-    func reload() {
+    func reload(timeChanged: Bool = false) {
         do {
             let local = try localStoreProvider()
             if !local.hasArchive {
@@ -59,7 +59,7 @@ final class EventStore: ObservableObject {
                 }
                 try local.write(initial)
             }
-            apply(try local.read())
+            apply(try local.read(), timeChanged: timeChanged)
             folderSync?.schedule(store: self)
         } catch {
             isLoaded = false
@@ -155,11 +155,12 @@ final class EventStore: ObservableObject {
         apply(merged)
     }
 
-    private func apply(_ next: EventArchive, requestReminderPermission: Bool = false) {
+    private func apply(_ next: EventArchive, requestReminderPermission: Bool = false,
+                       timeChanged: Bool = false) {
         archive = next
         isLoaded = true
         errorMessage = nil
-        syncWidgets()
+        syncWidgets(timeChanged: timeChanged)
         scheduleReminders(events: next.events, requestAuthorization: requestReminderPermission)
         Task { await LiveActivityManager.shared.reconcile(events: next.events) }
     }
@@ -178,7 +179,9 @@ final class EventStore: ObservableObject {
         }
     }
 
-    private func syncWidgets() {
+    private func syncWidgets(timeChanged: Bool) {
+        // Local annual dates and system timers can change without a file edit.
+        var refresh = timeChanged
         do {
             let shared = try sharedStoreProvider()
             // Do not replace an unreadable pre-existing archive silently.
@@ -186,12 +189,13 @@ final class EventStore: ObservableObject {
             let summary = archive.widgetArchive
             if !shared.hasArchive || previous != summary {
                 try shared.write(summary)
-                reloadWidgets()
+                refresh = true
             }
             widgetsAvailable = true
         } catch {
             widgetsAvailable = false
             // Widget failures are nonfatal: the local save is already durable.
         }
+        if refresh { reloadWidgets() }
     }
 }

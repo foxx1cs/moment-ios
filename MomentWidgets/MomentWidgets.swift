@@ -17,7 +17,12 @@ struct MomentWidgets: Widget {
 
 struct CountdownWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
     let entry: CountdownEntry
+
+    private var primaryText: Color {
+        family == .accessoryRectangular || !showsBackground ? .primary : .white
+    }
 
     var body: some View {
         Group {
@@ -43,6 +48,7 @@ struct CountdownWidgetView: View {
                         Text("Выберите другое в настройках виджета").font(.caption2)
                     }
                 }
+                .foregroundStyle(primaryText)
                 .widgetURL(URL(string: "moment://widgets"))
             }
         }
@@ -68,21 +74,21 @@ struct CountdownWidgetView: View {
                         .foregroundStyle(event.theme.color)
                 }
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.system(size: 10)).foregroundStyle(.gray)
+                Image(systemName: "arrow.up.right").font(.system(size: 10)).foregroundStyle(primaryText.opacity(0.72))
             }
             Text(event.title).font(.system(size: 14, weight: .semibold))
-                .lineLimit(1)
+                .foregroundStyle(primaryText).lineLimit(1)
             VStack(alignment: .leading, spacing: 4) {
                 timer(event, targetDate: entry.targetDate ?? event.date,
                       size: family == .systemSmall ? 30 : 38)
                     .foregroundStyle(event.theme.color)
                 Text("ЧАСЫ : МИНУТЫ : СЕКУНДЫ")
                     .font(.system(size: family == .systemSmall ? 7 : 8, weight: .medium))
-                    .tracking(0.5).foregroundStyle(.gray)
+                    .tracking(0.5).foregroundStyle(primaryText.opacity(0.72))
             }
             if family == .systemMedium {
                 Text((entry.targetDate ?? event.date).formatted(date: .abbreviated, time: .shortened))
-                    .font(.system(size: 10)).foregroundStyle(.gray)
+                    .font(.system(size: 10)).foregroundStyle(primaryText.opacity(0.72))
             }
         }
         .widgetURL(eventURL(event))

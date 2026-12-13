@@ -1,5 +1,5 @@
-// Change this once to your unique reverse-domain prefix before device signing.
-MOMENT_BUNDLE_PREFIX = com.example.moment
+// Register this identifier with your Apple Developer team before distribution.
+MOMENT_BUNDLE_PREFIX = io.github.foxx1cs.moment
 MOMENT_APP_GROUP = group.$(MOMENT_BUNDLE_PREFIX)
 
 IPHONEOS_DEPLOYMENT_TARGET = 17.0

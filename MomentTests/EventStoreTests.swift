@@ -81,6 +81,24 @@ final class EventStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testTimeChangeRefreshesWidgetWithoutEditingEvent() throws {
+        try withStores { local, shared, _ in
+            var reloads = 0
+            let store = EventStore(localStoreProvider: { local }, sharedStoreProvider: { shared },
+                                   reloadWidgets: { reloads += 1 })
+            let event = CountdownEvent(title: "Birthday", date: .now.addingTimeInterval(3600),
+                                       repeatsAnnually: true)
+            XCTAssertTrue(store.save(event))
+            let before = reloads
+            store.reload()
+            XCTAssertEqual(reloads, before)
+            store.reload(timeChanged: true)
+            XCTAssertEqual(reloads, before + 1)
+            XCTAssertEqual(try shared.read().events, [event])
+        }
+    }
+
+    @MainActor
     func testWidgetWriteFailureDoesNotFailLocalSave() throws {
         try withStores { local, _, directory in
             try local.write(EventArchive())

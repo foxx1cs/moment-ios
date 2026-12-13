@@ -60,6 +60,7 @@ struct CountdownLiveActivity: Widget {
             VStack(alignment: .leading, spacing: 7) {
                 Text(context.state.title)
                     .font(.headline)
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                 countdown(context.state, size: 28)
                     .foregroundStyle(accent(context.state.theme))

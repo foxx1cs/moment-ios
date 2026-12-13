@@ -291,29 +291,28 @@ struct EventEditor: View {
 
     private var templates: some View {
         Section {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(EventTemplate.allCases) { item in
-                        let selected = selectedTemplate == item
-                        Button {
-                            selectedTemplate = item
-                            symbol = item.symbol
-                            theme = item.theme
-                            category = item.category
-                            repeatsAnnually = item == .birthday
-                            reminderOffsets = item.reminders
-                        } label: {
-                            Label(item.title, systemImage: item.symbol)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(selected ? Palette.ink : item.theme.color)
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 44)
-                                .background(selected ? item.theme.color : Palette.surface, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("template-\(item.rawValue)")
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 144), spacing: 8)], spacing: 8) {
+                ForEach(EventTemplate.allCases) { item in
+                    let selected = selectedTemplate == item
+                    Button {
+                        selectedTemplate = item
+                        symbol = item.symbol
+                        theme = item.theme
+                        category = item.category
+                        repeatsAnnually = item == .birthday
+                        reminderOffsets = item.reminders
+                    } label: {
+                        Label(item.title, systemImage: item.symbol)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(selected ? Palette.ink : item.theme.color)
+                            .lineLimit(2).minimumScaleFactor(0.83)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(selected ? item.theme.color : Palette.surface, in: Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("template-\(item.rawValue)")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             .listRowBackground(Color.clear)

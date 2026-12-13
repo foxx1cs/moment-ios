@@ -35,9 +35,7 @@ struct HomeView: View {
                     header
                     if let event = store.archive.featured(at: referenceDate) {
                         Button { sheet = .details(event.id) } label: {
-                            TimelineView(.periodic(from: .distantPast, by: 1)) { context in
-                                EventHero(event: event, now: context.date)
-                            }
+                            FeaturedCountdown(event: event)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("featuredEvent")
@@ -55,6 +53,7 @@ struct HomeView: View {
                 .padding(.bottom, 32)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
+                .modifier(HomeCountdownClock(running: nextChange != nil))
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Palette.background)
@@ -72,7 +71,7 @@ struct HomeView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                 referenceDate = .now
-                store.reload()
+                store.reload(timeChanged: true)
             }
             .fileExporter(isPresented: $showExporter, document: backupDocument,
                           contentType: .json, defaultFilename: "Moment-Events") { result in
@@ -356,9 +355,7 @@ struct HomeView: View {
                     let event = item.event
                     let pinned = store.archive.pinnedID == event.id
                     Button { sheet = .details(event.id) } label: {
-                        TimelineView(.periodic(from: .distantPast, by: 1)) { context in
-                            EventRow(event: event, now: context.date, target: item.date, pinned: pinned)
-                        }
+                        EventRow(event: event, target: item.date, pinned: pinned)
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
@@ -399,9 +396,36 @@ struct HomeView: View {
     }
 }
 
-private struct EventRow: View {
+private extension EnvironmentValues {
+    @Entry var homeCountdownDate: Date = .now
+}
+
+// Share one instant between the hero and visible rows. Filtering and sorting stay
+// outside the timeline, and only countdowns read this environment value.
+private struct HomeCountdownClock: ViewModifier {
+    let running: Bool
+
+    func body(content: Content) -> some View {
+        if running {
+            TimelineView(.periodic(from: .distantPast, by: 1)) { context in
+                content.environment(\.homeCountdownDate, context.date)
+            }
+        } else {
+            content.environment(\.homeCountdownDate, .now)
+        }
+    }
+}
+
+private struct FeaturedCountdown: View {
+    @Environment(\.homeCountdownDate) private var now
     let event: CountdownEvent
-    let now: Date
+
+    var body: some View { EventHero(event: event, now: now) }
+}
+
+private struct EventRow: View {
+    @Environment(\.homeCountdownDate) private var now
+    let event: CountdownEvent
     let target: Date
     let pinned: Bool
 
@@ -430,7 +454,7 @@ private struct EventRow: View {
                     Group {
                         if time.isFinished {
                             Text("Настал")
-                        } else {
+                        } else if time.days > 0 {
                             Text("Дней: \(time.days)")
                         }
                     }
