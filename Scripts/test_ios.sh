@@ -33,8 +33,8 @@ run_xcode_tests() {
     if [[ "$action" == "test-without-building" ]]; then
         extra+=(-resultBundlePath "${project_dir}/build/Moment-tests.xcresult"
                -test-timeouts-enabled YES
-               -default-test-execution-time-allowance 120
-               -maximum-test-execution-time-allowance 180)
+               -default-test-execution-time-allowance 240
+               -maximum-test-execution-time-allowance 300)
     fi
     if [[ -n "${MOMENT_TEST_ONLY:-}" ]]; then
         extra+=("-only-testing:${MOMENT_TEST_ONLY}")

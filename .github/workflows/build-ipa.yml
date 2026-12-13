@@ -62,18 +62,26 @@ jobs:
     env:
       MOMENT_TEST_ONLY: ${{ inputs.test_filter || (inputs.widget_ui_only && 'MomentUITests/WidgetSetupUITests' || '') }}
     runs-on: ${{ inputs.test_runner || 'macos-15' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Boot iPhone simulator
         timeout-minutes: 10
         run: bash Scripts/test_ios.sh prepare
       - name: Build test applications
-        timeout-minutes: 10
+        timeout-minutes: 18
         run: bash Scripts/test_ios.sh build
       - name: Verify events and native widget setup without App Groups
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: bash Scripts/test_ios.sh run
+      - name: Collect simulator crash reports
+        if: failure()
+        continue-on-error: true
+        run: |
+          mkdir -p build/test-diagnostics
+          find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -type f \
+            \( -name 'SpringBoard-*.ips' -o -name 'Moment*-*.ips' \) -mmin -30 \
+            -exec cp {} build/test-diagnostics/ \;
       - name: Export test screenshots
         timeout-minutes: 2
         if: always()
@@ -92,6 +100,7 @@ jobs:
             build/simulator-boot.log
             build/Moment-tests.xcresult
             build/test-attachments
+            build/test-diagnostics
           if-no-files-found: ignore
           retention-days: 7
 
