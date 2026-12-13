@@ -81,4 +81,20 @@ final class SyncSnapshotTests: XCTestCase {
         let backup = try isoEncoder.encode(exported)
         XCTAssertEqual(try EventBackupDocument.decode(backup).events.first?.date, now)
     }
+
+    func testSavedFolderBookmarkResolvesAfterRelaunch() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let settings = try JSONEncoder().encode(SyncFolder(url: folder))
+        let restored = try JSONDecoder().decode(SyncFolder.self, from: settings)
+        var first = EventArchive(events: [CountdownEvent(title: "Trip", date: now)])
+        first.startHistory()
+        let written = try await restored.exchange(first)
+        XCTAssertEqual(written, first)
+        var other = EventArchive()
+        other.startHistory()
+        let read = try await SyncFolder(url: folder).exchange(other)
+        XCTAssertEqual(read.events, first.events)
+    }
 }

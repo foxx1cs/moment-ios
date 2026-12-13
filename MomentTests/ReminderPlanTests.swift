@@ -42,4 +42,12 @@ final class ReminderPlanTests: XCTestCase {
         XCTAssertEqual(plan.first?.fireDate, now.addingTimeInterval(3600))
         XCTAssertEqual(plan.last?.fireDate, now.addingTimeInterval(64 * 3600))
     }
+
+    func testNotificationTriggerDistinguishesTheTwoFallBackHours() throws {
+        let first = try XCTUnwrap(ISO8601DateFormatter().date(from: "2025-11-02T05:30:42Z"))
+        let second = first.addingTimeInterval(3_600)
+        let components = ReminderScheduler.triggerComponents(for: second)
+        XCTAssertNotEqual(components, ReminderScheduler.triggerComponents(for: first))
+        XCTAssertEqual(components.date, second)
+    }
 }

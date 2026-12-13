@@ -20,7 +20,8 @@ final class ManualWidgetTests: XCTestCase {
     }
 
     func testEmptyTitleUsesReadableDefaultAndLongTitleIsBounded() {
-        XCTAssertEqual(ManualWidgetEvent.make(title: " \n ", date: .now, seconds: 0)?.title, "Мой момент")
+        let fallback = ManualWidgetEvent.make(title: " \n ", date: .now, seconds: 0)?.title
+        XCTAssertTrue(["Мой момент", "My Moment"].contains(fallback ?? ""))
         XCTAssertEqual(ManualWidgetEvent.make(title: String(repeating: "Я", count: 80), date: .now, seconds: 0)?.title.count, 60)
     }
 

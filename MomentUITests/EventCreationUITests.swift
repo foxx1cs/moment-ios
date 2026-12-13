@@ -66,6 +66,33 @@ final class EventCreationUITests: XCTestCase {
     }
 
     @MainActor
+    func testRussianEditorAndCitySearch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing-no-app-group", "--ui-testing-reset",
+                               "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launch()
+        let create = app.buttons["createEventButton"]
+        XCTAssertTrue(create.waitForExistence(timeout: 10))
+        XCTAssertEqual(create.label, "Создать событие")
+        create.tap()
+        let zone = app.buttons["eventTimeZone"]
+        XCTAssertTrue(zone.waitForExistence(timeout: 10))
+        attachScreenshot(app, name: "Russian editor")
+        zone.tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("New York")
+        let city = app.buttons["America/New_York"]
+        XCTAssertTrue(city.waitForExistence(timeout: 10))
+        city.tap()
+        XCTAssertTrue(zone.waitForExistence(timeout: 10))
+        XCTAssertTrue(zone.label.contains("New York") || String(describing: zone.value).contains("New York"))
+        attachScreenshot(app, name: "Russian editor with New York date")
+    }
+
+    @MainActor
     private func attachScreenshot(_ app: XCUIApplication, name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

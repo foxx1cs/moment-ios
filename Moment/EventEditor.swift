@@ -362,6 +362,7 @@ struct EventEditor: View {
                 LabeledContent("Часовой пояс", value: timeZoneID.isEmpty
                                ? String(localized: "Местный") : EventTime.label(for: editorCalendar.timeZone, at: date))
             }
+            .accessibilityValue(timeZoneID.isEmpty ? String(localized: "Местный") : EventTime.label(for: editorCalendar.timeZone, at: date))
             .accessibilityIdentifier("eventTimeZone")
             Menu {
                 Button("Через 5 минут") { setTime(.now.addingTimeInterval(300)) }

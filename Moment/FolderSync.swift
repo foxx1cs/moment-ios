@@ -25,8 +25,9 @@ struct SyncFolder: Codable, Sendable {
         var stale = false
         let url = try URL(resolvingBookmarkData: bookmark, options: [], relativeTo: nil,
                           bookmarkDataIsStale: &stale)
-        guard !stale, url.startAccessingSecurityScopedResource() else { throw SyncError.folderUnavailable }
-        defer { url.stopAccessingSecurityScopedResource() }
+        guard !stale else { throw SyncError.folderUnavailable }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return try Self.exchange(archive, in: url, writerID: writerID)
     }
 
@@ -83,6 +84,7 @@ final class FolderSync: ObservableObject {
     @Published private(set) var lastExchange: Date?
     @Published var message: String?
     private var pending = false
+    private var nextFolder: SyncFolder?
 
     init() {
         do {
@@ -96,10 +98,27 @@ final class FolderSync: ObservableObject {
     }
 
     func connect(to url: URL, store: EventStore) {
-        guard !working else { return }
         do {
+            // The picker can reactivate the app and start a refresh just before it returns.
             let connection = try SyncFolder(url: url, writerID: folder?.writerID ?? UUID())
-            try JSONEncoder().encode(connection).write(to: SyncFolder.settingsURL(), options: .atomic)
+            if working {
+                nextFolder = connection
+            } else {
+                activate(connection, store: store)
+            }
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    private func activate(_ connection: SyncFolder, store: EventStore) {
+        do {
+            var settings = try SyncFolder.settingsURL()
+            try JSONEncoder().encode(connection).write(to: settings, options: .atomic)
+            // Another installation restored from this phone must use a different writer ID.
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? settings.setResourceValues(values)
             folder = connection
             lastExchange = nil
             schedule(store: store)
@@ -129,7 +148,13 @@ final class FolderSync: ObservableObject {
         working = true
         message = nil
         Task {
-            defer { working = false }
+            defer {
+                working = false
+                if let connection = nextFolder {
+                    nextFolder = nil
+                    activate(connection, store: store)
+                }
+            }
             repeat {
                 pending = false
                 do {
@@ -138,14 +163,14 @@ final class FolderSync: ObservableObject {
                     let merged = try await folder.exchange(local)
                     // A save while the provider was fetching files queues a new pass.
                     // Never replace that edit with the snapshot we started with.
-                    guard store.isLoaded, store.archive == local else { continue }
+                    guard store.isLoaded, store.archive == local, nextFolder == nil else { continue }
                     try store.acceptSync(merged)
                     lastExchange = .now
                     message = nil
                 } catch {
                     message = error.localizedDescription
                 }
-            } while pending && store.isLoaded
+            } while pending && store.isLoaded && nextFolder == nil
         }
     }
 }

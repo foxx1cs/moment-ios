@@ -164,6 +164,12 @@ final class EventStore: ObservableObject {
         Task { await LiveActivityManager.shared.reconcile(events: next.events) }
     }
 
+    func refreshReminders() async {
+        guard isLoaded else { return }
+        scheduleReminders(events: archive.events)
+        await reminderTask?.value
+    }
+
     private func scheduleReminders(events: [CountdownEvent], requestAuthorization: Bool = false) {
         let previous = reminderTask
         reminderTask = Task {

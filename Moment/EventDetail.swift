@@ -4,11 +4,11 @@ struct EventDetail: View {
     let eventID: UUID
     @EnvironmentObject private var store: EventStore
     @Environment(\.dismiss) private var dismiss
-    @State private var showEditor = false
+    @State private var editingEvent: CountdownEvent?
     @State private var confirmDelete = false
     @State private var showGuide = false
     @State private var showShareCard = false
-    @State private var showDuplicate = false
+    @State private var duplicateSource: CountdownEvent?
     @State private var showFocus = false
 
     private var event: CountdownEvent? { store.events.first { $0.id == eventID } }
@@ -47,7 +47,7 @@ struct EventDetail: View {
                                     .frame(maxWidth: .infinity).padding(16)
                                     .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
                             }
-                            Button { showDuplicate = true } label: {
+                            Button { duplicateSource = event } label: {
                                 Label("Создать копию события", systemImage: "plus.square.on.square")
                                     .frame(maxWidth: .infinity).padding(16)
                                     .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -87,14 +87,14 @@ struct EventDetail: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() }.accessibilityIdentifier("closeDetails") }
                 ToolbarItem(placement: .primaryAction) {
-                    if event != nil { Button("Изменить") { showEditor = true } }
+                    if let event { Button("Изменить") { editingEvent = event } }
                 }
             }
             .fullScreenCover(isPresented: $showFocus) { CountdownFocus(eventID: eventID) }
-            .sheet(isPresented: $showEditor) { if let event { EventEditor(event: event) } }
+            .sheet(item: $editingEvent) { EventEditor(event: $0) }
             .sheet(isPresented: $showGuide) { WidgetGuide() }
             .sheet(isPresented: $showShareCard) { if let event { EventImageShareSheet(event: event) } }
-            .sheet(isPresented: $showDuplicate) { if let event { EventEditor(event: event, duplicate: true) } }
+            .sheet(item: $duplicateSource) { EventEditor(event: $0, duplicate: true) }
             .confirmationDialog(store.folderSync?.folder == nil ? "Удалить событие? Оно исчезнет и из виджета." : "Удалить событие на всех синхронизированных устройствах?",
                                 isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Удалить", role: .destructive) {

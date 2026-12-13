@@ -86,6 +86,7 @@ struct TimeZonePicker: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(id.isEmpty ? "localZone" : id)
         .accessibilityAddTraits(selection == id ? .isSelected : [])
     }
 }

@@ -3,7 +3,18 @@ import Combine
 import UserNotifications
 
 enum ReminderScheduler {
-    private static let identifierPrefix = "moment.reminder."
+    static let identifierPrefix = "moment.reminder."
+
+    // Express an absolute fire date unambiguously even when local clocks repeat an hour.
+    static func triggerComponents(for date: Date) -> DateComponents {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        parts.calendar = calendar
+        parts.timeZone = calendar.timeZone
+        return parts
+    }
+
     static func sync(events: [CountdownEvent], requestAuthorization: Bool) async {
         let center = UNUserNotificationCenter.current()
         let existing = await center.pendingNotificationRequests()
@@ -33,6 +44,7 @@ enum ReminderScheduler {
         let desiredIDs = Set(reminders.map(\.identifier))
         center.removePendingNotificationRequests(withIdentifiers: existingIDs.filter { !desiredIDs.contains($0) })
 
+        let requests = Dictionary(uniqueKeysWithValues: existing.map { ($0.identifier, $0) })
         for reminder in reminders {
             let content = UNMutableNotificationContent()
             content.title = reminder.event.title
@@ -42,11 +54,11 @@ enum ReminderScheduler {
             content.sound = .default
             content.userInfo = ["eventID": reminder.event.id.uuidString]
 
-            let calendar = Calendar.current
-            var components = calendar.dateComponents(
-                [.year, .month, .day, .hour, .minute, .second], from: reminder.fireDate
-            )
-            components.timeZone = TimeZone.current
+            let components = triggerComponents(for: reminder.fireDate)
+            if let current = requests[reminder.identifier],
+               current.content.title == content.title, current.content.body == content.body,
+               let trigger = current.trigger as? UNCalendarNotificationTrigger,
+               trigger.dateComponents == components { continue }
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             let request = UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger)
             try? await center.add(request)
