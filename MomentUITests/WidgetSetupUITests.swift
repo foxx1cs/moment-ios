@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 final class WidgetSetupUITests: XCTestCase {
     @MainActor
@@ -7,6 +8,7 @@ final class WidgetSetupUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing-no-app-group", "--ui-testing-reset"]
         app.launch()
+        print("Reduce Motion in widget test: \(UIAccessibility.isReduceMotionEnabled)")
         XCUIDevice.shared.press(.home)
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 

@@ -6,6 +6,7 @@ import ImageIO
 struct EventEditor: View {
     @EnvironmentObject private var store: EventStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let original: CountdownEvent?
     private let source: CountdownEvent?
     private let initialDate: Date
@@ -156,7 +157,7 @@ struct EventEditor: View {
                         }
                     }
                     .padding(.vertical, 6)
-                    HStack(spacing: 18) {
+                    HStack(spacing: 10) {
                         ForEach(EventTheme.allCases) { item in
                             Button { theme = item } label: {
                                 Circle().fill(item.color).frame(width: 34, height: 34)
@@ -166,6 +167,8 @@ struct EventEditor: View {
                                                 .foregroundStyle(Palette.ink)
                                         }
                                     }
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(item.name)
@@ -291,7 +294,8 @@ struct EventEditor: View {
 
     private var templates: some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 144), spacing: 8)], spacing: 8) {
+            let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 260 : 144
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: 8) {
                 ForEach(EventTemplate.allCases) { item in
                     let selected = selectedTemplate == item
                     Button {
@@ -305,7 +309,8 @@ struct EventEditor: View {
                         Label(item.title, systemImage: item.symbol)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(selected ? Palette.ink : item.theme.color)
-                            .lineLimit(2).minimumScaleFactor(0.83)
+                            .lineLimit(dynamicTypeSize > .large ? 2 : 1)
+                            .minimumScaleFactor(0.8)
                             .padding(.horizontal, 10).padding(.vertical, 6)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(selected ? item.theme.color : Palette.surface, in: Capsule())

@@ -22,6 +22,13 @@ for runtime in sorted(devices, reverse=True):
 raise SystemExit("No available iPhone simulator for the active SDK")
 ' "$simulator_sdk")"
     echo "$simulator_id" > "${project_dir}/build/simulator-id"
+    if [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then
+        # The simulator's SpringBoard can crash while animating a newly added
+        # widget. Enable Reduce Motion only on the disposable CI simulator.
+        local preferences="$HOME/Library/Developer/CoreSimulator/Devices/$simulator_id/data/Library/Preferences"
+        mkdir -p "$preferences"
+        defaults write "$preferences/com.apple.Accessibility" ReduceMotionEnabled -bool true
+    fi
     xcrun simctl bootstatus "$simulator_id" -b 2>&1 | tee "${project_dir}/build/simulator-boot.log"
 }
 
