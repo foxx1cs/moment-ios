@@ -23,21 +23,28 @@ struct CountdownProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: CountdownConfiguration, in context: Context) async -> Timeline<CountdownEntry> {
         let now = Date.now
-        let current = load(configuration, at: now)
+        let automatic = configuration.mode == .fromApp && configuration.event == nil
+        let archive = automatic ? try? SharedStore.live().read() : nil
+        let current = load(configuration, at: now, archive: archive)
         var entries = [current]
-        if let event = current.event, let targetDate = current.targetDate, targetDate > now {
-            // Only the end state needs a new entry. Text(timerInterval:) renders
-            // the seconds itself without one-second timeline reloads.
-            let followingDate = event.repeatsAnnually
-                ? event.nextOccurrence(after: targetDate.addingTimeInterval(1))
-                : targetDate
-            entries.append(CountdownEntry(date: targetDate, event: event,
-                                          targetDate: followingDate, manual: current.manual))
+        // System timer text draws seconds. Only actual event transitions need entries.
+        while let last = entries.last, let target = last.targetDate, target > last.date,
+              let event = last.event, entries.count < 16 {
+            if let archive {
+                let next = archive.featured(at: target)
+                entries.append(CountdownEntry(date: target, event: next,
+                                              targetDate: next?.nextOccurrence(after: target)))
+            } else {
+                entries.append(CountdownEntry(date: target, event: event,
+                                              targetDate: event.nextOccurrence(after: target),
+                                              manual: last.manual))
+            }
+            if target.timeIntervalSince(now) > 86_400 { break }
         }
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600)))
     }
 
-    private func load(_ configuration: CountdownConfiguration, at now: Date) -> CountdownEntry {
+    private func load(_ configuration: CountdownConfiguration, at now: Date, archive cached: EventArchive? = nil) -> CountdownEntry {
         if configuration.mode == .manual {
             let event = ManualWidgetEvent.make(title: configuration.manualTitle,
                                                date: configuration.targetDate,
@@ -45,13 +52,13 @@ struct CountdownProvider: AppIntentTimelineProvider {
             return CountdownEntry(date: now, event: event, targetDate: event?.date, manual: true)
         }
         do {
-            let archive = try SharedStore.live().read()
+            let archive = try cached ?? SharedStore.live().read()
             if let selected = configuration.event {
                 let event = archive.events.first { $0.id.uuidString == selected.id }
                 return CountdownEntry(date: now, event: event,
                                       targetDate: event?.nextOccurrence(after: now), deleted: event == nil)
             }
-            let event = archive.pinnedEvent
+            let event = archive.featured(at: now)
             return CountdownEntry(date: now, event: event,
                                   targetDate: event?.nextOccurrence(after: now))
         } catch {

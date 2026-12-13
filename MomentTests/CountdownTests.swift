@@ -67,12 +67,12 @@ final class CountdownTests: XCTestCase {
         let date = try XCTUnwrap(utc.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 17)))
         let event = CountdownEvent(title: "New York", date: date, repeatsAnnually: true,
                                    repeatMonth: 7, repeatDay: 1,
-                                   repeatTimeZoneID: "America/New_York")
+                                   timeZoneID: "America/New_York")
         let after = try XCTUnwrap(utc.date(from: DateComponents(year: 2027, month: 1, day: 1)))
         let expected = try XCTUnwrap(utc.date(from: DateComponents(year: 2027, month: 7, day: 1, hour: 16)))
         XCTAssertEqual(event.nextOccurrence(after: after, calendar: utc), expected)
         let restored = try JSONDecoder().decode(CountdownEvent.self, from: JSONEncoder().encode(event))
-        XCTAssertEqual(restored.repeatTimeZoneID, "America/New_York")
+        XCTAssertEqual(restored.timeZoneID, "America/New_York")
         XCTAssertEqual(restored.nextOccurrence(after: after, calendar: utc), expected)
     }
 
@@ -109,5 +109,49 @@ final class CountdownTests: XCTestCase {
         let late = CountdownEvent(title: "Позже", date: .now.addingTimeInterval(7200))
         XCTAssertEqual(EventArchive(events: [late, early], pinnedID: late.id).pinnedEvent, late)
         XCTAssertEqual(EventArchive(events: [late, early], pinnedID: UUID()).pinnedEvent, early)
+    }
+
+    func testAutomaticFeatureMovesOnAtTheExactDeadline() {
+        let first = CountdownEvent(title: "First", date: now)
+        let second = CountdownEvent(title: "Second", date: now.addingTimeInterval(5))
+        let last = CountdownEvent(title: "Last", date: now.addingTimeInterval(30))
+        let archive = EventArchive(events: [last, first, second], pinnedID: first.id)
+        XCTAssertEqual(archive.featured(at: now.addingTimeInterval(-1)), first)
+        XCTAssertEqual(archive.featured(at: now), second)
+        XCTAssertEqual(archive.featured(at: now.addingTimeInterval(5)), last)
+        XCTAssertEqual(archive.featured(at: now.addingTimeInterval(60)), last)
+    }
+
+    func testFutureAnnualEventStartsInChosenYear() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let first = try XCTUnwrap(utc.date(from: DateComponents(year: 2032, month: 2, day: 29, hour: 9)))
+        let event = CountdownEvent(title: "Launch", date: first, repeatsAnnually: true,
+                                   timeZoneID: "UTC", repeatStartYear: 2032)
+        XCTAssertEqual(event.nextOccurrence(after: now, calendar: utc), first)
+        let next = try XCTUnwrap(utc.date(from: DateComponents(year: 2033, month: 2, day: 28, hour: 9)))
+        XCTAssertEqual(event.nextOccurrence(after: first, calendar: utc), next)
+        XCTAssertEqual(event.progress(at: first), 0, accuracy: 0.0001)
+    }
+
+    func testChangingZoneKeepsWallTimeAndPreservesRepeatedMinute() throws {
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/London"))
+        var newYork = london
+        newYork.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let date = try XCTUnwrap(london.date(from: DateComponents(year: 2028, month: 7, day: 5, hour: 19, minute: 7)))
+        let moved = EventTime.keepingWallTime(date, from: london, to: newYork)
+        XCTAssertEqual(moved.timeIntervalSince(date), 5 * 3600)
+        let secondMinute = try XCTUnwrap(ISO8601DateFormatter().date(from: "2025-11-02T06:30:00Z"))
+        XCTAssertEqual(EventTime.withSeconds(59, on: secondMinute, calendar: newYork),
+                       secondMinute.addingTimeInterval(59))
+    }
+
+    func testShareTextTracksTimeUntilTheShareRequest() {
+        let event = CountdownEvent(title: "Trip", date: now.addingTimeInterval(32))
+        let share = EventTextShare(event: event)
+        XCTAssertTrue(share.message(at: now).contains("32\(String(localized: "с"))"))
+        XCTAssertTrue(share.message(at: now.addingTimeInterval(25)).contains("7\(String(localized: "с"))"))
+        XCTAssertTrue(share.message(at: event.date).contains(String(localized: "Момент уже наступил:")))
     }
 }

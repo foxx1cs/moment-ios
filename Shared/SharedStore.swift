@@ -1,14 +1,49 @@
 import Foundation
 
-struct EventArchive: Codable, Equatable {
+struct EventArchive: Codable, Equatable, Sendable {
     var events: [CountdownEvent] = []
     var pinnedID: UUID?
 
-    var pinnedEvent: CountdownEvent? {
-        if let pinned = events.first(where: { $0.id == pinnedID }) { return pinned }
-        return events.sorted { $0.nextOccurrence(after: .now) < $1.nextOccurrence(after: .now) }
-            .first(where: { $0.nextOccurrence(after: .now) > .now })
-            ?? events.sorted { $0.nextOccurrence(after: .now) > $1.nextOccurrence(after: .now) }.first
+    // Revision metadata is excluded from user backups and widget copies.
+    var syncHistory: [String: EventRevision]?
+
+    var pinnedEvent: CountdownEvent? { featured(at: .now) }
+
+    func featured(at now: Date) -> CountdownEvent? {
+        var upcoming: (event: CountdownEvent, date: Date)?
+        var latest: (event: CountdownEvent, date: Date)?
+        for event in events {
+            let date = event.nextOccurrence(after: now)
+            if date > now {
+                if event.id == pinnedID { return event }
+                if date < (upcoming?.date ?? .distantFuture) { upcoming = (event, date) }
+            } else if date > (latest?.date ?? .distantPast) {
+                latest = (event, date)
+            }
+        }
+        return upcoming?.event ?? latest?.event
+    }
+
+    var widgetArchive: EventArchive {
+        let summaries = events.map { event in
+            var summary = event
+            summary.photoData = nil
+            summary.note = ""
+            return summary
+        }
+        return EventArchive(events: summaries, pinnedID: pinnedID)
+    }
+
+}
+
+struct EventRevision: Codable, Equatable, Comparable, Sendable {
+    let timestamp: Date
+    let changeID: UUID
+    let deleted: Bool
+
+    static func < (lhs: EventRevision, rhs: EventRevision) -> Bool {
+        if lhs.timestamp != rhs.timestamp { return lhs.timestamp < rhs.timestamp }
+        return lhs.changeID.uuidString < rhs.changeID.uuidString
     }
 }
 

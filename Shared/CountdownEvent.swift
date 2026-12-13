@@ -13,7 +13,8 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
     var repeatMonth: Int?
     var repeatDay: Int?
     var repeatSecondsOfDay: Int?
-    var repeatTimeZoneID: String?
+    var timeZoneID: String?
+    var repeatStartYear: Int?
     var category: String
     var photoData: Data?
 
@@ -21,7 +22,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
          symbol: String = "sparkles", theme: EventTheme = .aqua, note: String = "",
          reminderOffsets: [Int] = [], repeatsAnnually: Bool = false,
          repeatMonth: Int? = nil, repeatDay: Int? = nil, repeatSecondsOfDay: Int? = nil,
-         repeatTimeZoneID: String? = nil,
+         timeZoneID: String? = nil, repeatStartYear: Int? = nil,
          category: String = "personal", photoData: Data? = nil) {
         self.id = id
         self.title = title
@@ -32,11 +33,12 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         self.note = note
         self.reminderOffsets = reminderOffsets
         self.repeatsAnnually = repeatsAnnually
-        self.repeatTimeZoneID = repeatsAnnually ? repeatTimeZoneID : nil
+        self.timeZoneID = timeZoneID
+        self.repeatStartYear = repeatsAnnually ? repeatStartYear : nil
         self.category = category
         self.photoData = photoData
         var repeatCalendar = Calendar.current
-        if let repeatTimeZoneID, let zone = TimeZone(identifier: repeatTimeZoneID) {
+        if let timeZoneID, let zone = TimeZone(identifier: timeZoneID) {
             repeatCalendar.timeZone = zone
         }
         let parts = repeatCalendar.dateComponents([.month, .day, .hour, .minute, .second], from: date)
@@ -49,7 +51,8 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, title, date, createdAt, symbol, theme, note, reminderOffsets
-        case repeatsAnnually, repeatMonth, repeatDay, repeatSecondsOfDay, repeatTimeZoneID
+        case repeatsAnnually, repeatMonth, repeatDay, repeatSecondsOfDay, repeatStartYear
+        case timeZoneID = "repeatTimeZoneID"
         case category, photoData
     }
 
@@ -69,14 +72,27 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         repeatMonth = try values.decodeIfPresent(Int.self, forKey: .repeatMonth)
         repeatDay = try values.decodeIfPresent(Int.self, forKey: .repeatDay)
         repeatSecondsOfDay = try values.decodeIfPresent(Int.self, forKey: .repeatSecondsOfDay)
-        repeatTimeZoneID = try values.decodeIfPresent(String.self, forKey: .repeatTimeZoneID)
+        timeZoneID = try values.decodeIfPresent(String.self, forKey: .timeZoneID)
+        repeatStartYear = try values.decodeIfPresent(Int.self, forKey: .repeatStartYear)
+        guard date.timeIntervalSince1970.isFinite, abs(date.timeIntervalSince1970) < 1e12,
+              createdAt.timeIntervalSince1970.isFinite, abs(createdAt.timeIntervalSince1970) < 1e12,
+              (1...99_999).contains(repeatStartYear ?? 1) else {
+            throw DecodingError.dataCorruptedError(forKey: .date, in: values,
+                                                   debugDescription: "Invalid event date")
+        }
         if repeatsAnnually && (repeatMonth == nil || repeatDay == nil || repeatSecondsOfDay == nil) {
-            let parts = Calendar.current.dateComponents([.month, .day, .hour, .minute, .second], from: date)
+            var calendar = Calendar.current
+            if let timeZone = eventTimeZone { calendar.timeZone = timeZone }
+            let parts = calendar.dateComponents([.month, .day, .hour, .minute, .second], from: date)
             repeatMonth = repeatMonth ?? parts.month
             repeatDay = repeatDay ?? parts.day
             repeatSecondsOfDay = repeatSecondsOfDay
                 ?? ((parts.hour ?? 0) * 3600 + (parts.minute ?? 0) * 60 + (parts.second ?? 0))
         }
+    }
+
+    var eventTimeZone: TimeZone? {
+        timeZoneID.flatMap { TimeZone(identifier: $0) }
     }
 
     func nextOccurrence(after now: Date, calendar: Calendar = .current) -> Date {
@@ -86,13 +102,14 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
               let seconds = repeatSecondsOfDay, (0..<86_400).contains(seconds) else { return date }
 
         var calendar = calendar
-        if let repeatTimeZoneID, let zone = TimeZone(identifier: repeatTimeZoneID) {
+        if let timeZoneID, let zone = TimeZone(identifier: timeZoneID) {
             calendar.timeZone = zone
         }
         let hour = seconds / 3_600
         let minute = seconds / 60 % 60
         let second = seconds % 60
-        let year = calendar.component(.year, from: now)
+        let localYear = calendar.component(.year, from: now)
+        let year = max(localYear, repeatStartYear ?? localYear)
 
         func occurrence(in year: Int) -> Date? {
             func make(day candidateDay: Int) -> Date? {
@@ -123,9 +140,16 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
 
     func progress(at now: Date) -> Double {
         let endDate = nextOccurrence(after: now)
-        let startDate = repeatsAnnually
-            ? (Calendar.current.date(byAdding: .year, value: -1, to: endDate) ?? createdAt)
-            : createdAt
+        var startDate = createdAt
+        if repeatsAnnually {
+            var calendar = Calendar.current
+            if let eventTimeZone { calendar.timeZone = eventTimeZone }
+            if let previous = calendar.date(byAdding: .year, value: -1, to: endDate),
+               let before = calendar.date(byAdding: .day, value: -2, to: previous) {
+                let lastOccurrence = nextOccurrence(after: before, calendar: calendar)
+                if lastOccurrence < endDate { startDate = lastOccurrence }
+            }
+        }
         let duration = endDate.timeIntervalSince(startDate)
         guard duration > 0 else { return 1 }
         return min(1, max(0, now.timeIntervalSince(startDate) / duration))

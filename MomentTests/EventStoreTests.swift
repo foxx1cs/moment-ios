@@ -127,4 +127,28 @@ final class EventStoreTests: XCTestCase {
             XCTAssertFalse(shared.hasArchive)
         }
     }
+
+    @MainActor
+    func testUnpinSurvivesEditsAndWidgetGetsOnlyDisplayData() throws {
+        try withStores { local, shared, _ in
+            let store = EventStore(localStoreProvider: { local }, sharedStoreProvider: { shared }, reloadWidgets: {})
+            let event = CountdownEvent(title: "Trip", date: .now.addingTimeInterval(86400),
+                                       note: "Private", photoData: Data([42]))
+            XCTAssertTrue(store.save(event))
+            store.togglePin(event)
+            try store.prepareSync()
+            var updated = event
+            updated.title = "New title"
+            XCTAssertTrue(store.save(updated))
+            let copy = try shared.read()
+            XCTAssertNil(copy.pinnedID)
+            XCTAssertNil(copy.events.first?.photoData)
+            XCTAssertEqual(copy.events.first?.note, "")
+            XCTAssertNil(copy.syncHistory)
+            XCTAssertNotNil(try local.read().syncHistory)
+            XCTAssertEqual(try local.read().events, [updated])
+            XCTAssertTrue(store.delete(updated))
+            XCTAssertTrue(try XCTUnwrap(local.read().syncHistory?[event.id.uuidString]).deleted)
+        }
+    }
 }

@@ -137,7 +137,7 @@ private struct EventShareCard: View {
                     .fill(.white.opacity(0.14))
                     .frame(height: 1)
                     .padding(.bottom, 18)
-                Text(targetDate.formatted(date: .long, time: .shortened))
+                Text(targetDate.formatted(.dateTime.day().month(.wide).year().hour().minute().second().timeZone()))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.white.opacity(0.8))
                 if event.repeatsAnnually {

@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import UIKit
+import ImageIO
 
 struct EventEditor: View {
     @EnvironmentObject private var store: EventStore
@@ -8,6 +9,11 @@ struct EventEditor: View {
     private let original: CountdownEvent?
     private let source: CountdownEvent?
     private let initialDate: Date
+    private let onSaved: () -> Void
+    @State private var selectedTemplate: EventTemplate?
+    @State private var choosingSeconds = false
+    @State private var photoFailed = false
+    @State private var showConflict = false
     @State private var title: String
     @State private var date: Date
     @State private var seconds: Int
@@ -21,7 +27,7 @@ struct EventEditor: View {
     @State private var customReminderAmount = 2
     @State private var customReminderUnit: CustomReminderUnit = .days
     @State private var repeatsAnnually: Bool
-    @State private var repeatTimeZoneID: String
+    @State private var timeZoneID: String
     @State private var saveError: String?
     private enum Field: Hashable { case title, note }
     @FocusState private var focusedField: Field?
@@ -75,7 +81,8 @@ struct EventEditor: View {
 
     private let symbols = ["sparkles", "airplane", "gift", "heart", "music.note", "gamecontroller", "graduationcap", "sun.max", "house", "flag.checkered", "party.popper", "moon.stars"]
 
-    init(event: CountdownEvent? = nil, duplicate: Bool = false) {
+    init(event: CountdownEvent? = nil, duplicate: Bool = false, onSaved: @escaping () -> Void = {}) {
+        self.onSaved = onSaved
         original = duplicate ? nil : event
         let initial = event?.nextOccurrence(after: .now)
             ?? Calendar.current.date(byAdding: .day, value: 1, to: .now)!
@@ -83,7 +90,7 @@ struct EventEditor: View {
         initialDate = initial
         _title = State(initialValue: event?.title ?? "")
         _date = State(initialValue: initial)
-        _seconds = State(initialValue: Calendar.current.component(.second, from: initial))
+        _seconds = State(initialValue: event == nil ? 0 : Calendar.current.component(.second, from: initial))
         _symbol = State(initialValue: event?.symbol ?? "sparkles")
         _theme = State(initialValue: event?.theme ?? .aqua)
         _note = State(initialValue: event?.note ?? "")
@@ -91,18 +98,16 @@ struct EventEditor: View {
         _photoData = State(initialValue: event?.photoData)
         _reminderOffsets = State(initialValue: Set(event?.reminderOffsets ?? []))
         _repeatsAnnually = State(initialValue: event?.repeatsAnnually ?? false)
-        _repeatTimeZoneID = State(initialValue: event?.repeatTimeZoneID ?? "")
+        _timeZoneID = State(initialValue: event?.timeZoneID ?? "")
     }
 
     private var targetDate: Date {
-        var parts = editorCalendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-        parts.second = seconds
-        return editorCalendar.date(from: parts) ?? date
+        EventTime.withSeconds(seconds, on: date, calendar: editorCalendar)
     }
 
     private var editorCalendar: Calendar {
         var calendar = Calendar.current
-        if repeatsAnnually, let zone = TimeZone(identifier: repeatTimeZoneID) {
+        if let zone = TimeZone(identifier: timeZoneID) {
             calendar.timeZone = zone
         }
         return calendar
@@ -121,13 +126,7 @@ struct EventEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if original == nil && source == nil {
-                    Section("Начать с шаблона") {
-                        Button("День рождения") { applyTemplate(symbol: "gift", theme: .rose, category: "celebration", annual: true) }
-                        Button("Путешествие") { applyTemplate(symbol: "airplane", theme: .aqua, category: "travel", annual: false) }
-                        Button("Премьера или игра") { applyTemplate(symbol: "gamecontroller", theme: .violet, category: "games", annual: false) }
-                    }
-                }
+                if source == nil { templates }
                 Section {
                     HStack(spacing: 16) {
                         Image(systemName: symbol)
@@ -140,22 +139,7 @@ struct EventEditor: View {
                             .accessibilityIdentifier("eventTitleField")
                     }
                 } header: { Text("Чего ждём?") }
-                Section {
-                    DatePicker("Дата и время", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                        .environment(\.calendar, editorCalendar)
-                        .environment(\.timeZone, editorCalendar.timeZone)
-                    Stepper(value: $seconds, in: 0...59) {
-                        HStack {
-                            Text("Секунды")
-                            Spacer()
-                            Text(String(format: "%02d", seconds)).monospacedDigit().foregroundStyle(theme.color)
-                        }
-                    }
-                    Text(formattedTargetDate)
-                        .font(.footnote).foregroundStyle(.secondary)
-                } header: { Text("Тот самый момент") } footer: {
-                    Text("Часовой пояс: \(editorCalendar.timeZone.identifier). Дата сохраняется как точный момент времени; смена часового пояса не сбрасывает отсчёт.")
-                }
+                timing
                 Section("Настроение") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                         ForEach(symbols, id: \.self) { item in
@@ -212,16 +196,12 @@ struct EventEditor: View {
                         Button("Удалить фото", role: .destructive) { self.photoData = nil; selectedPhoto = nil }
                     }
                     PhotosPicker("Выбрать фото", selection: $selectedPhoto, matching: .images)
+                    if selectedPhoto != nil { ProgressView("Загрузка фото…") }
+                    if photoFailed { Text("Не удалось открыть фото. Попробуйте другое.").foregroundStyle(.orange) }
                 }
                 Section("Повторение") {
                     Toggle("Повторять каждый год", isOn: $repeatsAnnually)
                     if repeatsAnnually {
-                        Picker("Часовой пояс повтора", selection: $repeatTimeZoneID) {
-                            Text("Текущий часовой пояс").tag("")
-                            ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { identifier in
-                                Text(identifier.replacingOccurrences(of: "_", with: " ")).tag(identifier)
-                            }
-                        }
                         Text("Например, для дней рождения. Для 29 февраля в невисокосный год будет использоваться 28 февраля.")
                             .font(.footnote).foregroundStyle(Palette.muted)
                     }
@@ -271,35 +251,34 @@ struct EventEditor: View {
                 } header: { Text("Свои напоминания") } footer: {
                     Text("Выберите интервал до 180 дней до события.")
                 }
-                if targetDate <= .now {
-                    Section { Text("Выберите дату и время в будущем.").foregroundStyle(.orange) }
-                }
-                if let saveError {
-                    Section { Text(saveError).foregroundStyle(.red) }
-                }
             }
             .scrollContentBackground(.hidden)
             .background(Palette.background)
-            .onChange(of: selectedPhoto) { _, item in
-                Task {
-                    guard let item, let data = try? await item.loadTransferable(type: Data.self),
-                          let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return }
-                    let ratio = min(1, 900 / max(image.size.width, image.size.height))
-                    let size = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
-                    let renderer = UIGraphicsImageRenderer(size: size)
-                    photoData = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-                        .jpegData(compressionQuality: 0.65)
-                }
+            .task(id: selectedPhoto) {
+                guard let item = selectedPhoto else { return }
+                photoFailed = false
+                let data = await Self.loadPhoto(item)
+                guard !Task.isCancelled, selectedPhoto == item else { return }
+                if let data { photoData = data } else { photoFailed = true }
+                selectedPhoto = nil
             }
+            .alert("Не удалось сохранить", isPresented: Binding(
+                get: { saveError != nil }, set: { if !$0 { saveError = nil } }
+            )) { Button("Понятно") { saveError = nil } } message: { Text(saveError ?? "") }
+            .confirmationDialog("Событие изменилось на другом устройстве", isPresented: $showConflict,
+                                titleVisibility: .visible) {
+                Button("Сохранить как копию") { save(asCopy: true) }
+                Button("Отмена", role: .cancel) {}
+            } message: { Text("Сохраните свои правки отдельным событием или закройте редактор.") }
             .navigationTitle(original == nil ? "Новый момент" : "Изменить момент")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить", action: save)
+                    Button("Сохранить") { save() }
                         .accessibilityIdentifier("saveEventButton")
                         .fontWeight(.semibold)
-                        .disabled(cleanTitle.isEmpty || targetDate <= .now || !store.isLoaded)
+                        .disabled(cleanTitle.isEmpty || targetDate <= .now || !store.isLoaded || selectedPhoto != nil)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -310,33 +289,151 @@ struct EventEditor: View {
         .preferredColorScheme(.dark)
     }
 
-    private func save() {
-        guard !cleanTitle.isEmpty, targetDate > .now else { return }
+    private var templates: some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(EventTemplate.allCases) { item in
+                        let selected = selectedTemplate == item
+                        Button {
+                            selectedTemplate = item
+                            symbol = item.symbol
+                            theme = item.theme
+                            category = item.category
+                            repeatsAnnually = item == .birthday
+                            reminderOffsets = item.reminders
+                        } label: {
+                            Label(item.title, systemImage: item.symbol)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(selected ? Palette.ink : item.theme.color)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .background(selected ? item.theme.color : Palette.surface, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("template-\(item.rawValue)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        } header: { Text("Начать с шаблона") }
+    }
+
+    private var zoneBinding: Binding<String> {
+        Binding(get: { timeZoneID }, set: { newID in
+            let previous = editorCalendar
+            timeZoneID = newID
+            date = EventTime.keepingWallTime(date, from: previous, to: editorCalendar)
+        })
+    }
+
+    private var timing: some View {
+        Section {
+            DatePicker("Дата и время", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                .environment(\.calendar, editorCalendar)
+                .environment(\.timeZone, editorCalendar.timeZone)
+            Button {
+                choosingSeconds.toggle()
+            } label: {
+                HStack {
+                    Text("Секунды").foregroundStyle(.primary)
+                    Spacer()
+                    Text(String(format: "%02d", seconds)).monospacedDigit().foregroundStyle(theme.color)
+                    Image(systemName: choosingSeconds ? "chevron.up" : "chevron.down")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("editSeconds")
+            if choosingSeconds {
+                Picker("Секунды", selection: $seconds) {
+                    ForEach(0..<60, id: \.self) { value in
+                        Text(String(format: "%02d", value)).tag(value)
+                    }
+                }
+                .labelsHidden().pickerStyle(.wheel).frame(height: 120).clipped()
+            }
+            NavigationLink {
+                TimeZonePicker(selection: zoneBinding, date: date)
+            } label: {
+                LabeledContent("Часовой пояс", value: timeZoneID.isEmpty
+                               ? String(localized: "Местный") : EventTime.label(for: editorCalendar.timeZone, at: date))
+            }
+            .accessibilityIdentifier("eventTimeZone")
+            Menu {
+                Button("Через 5 минут") { setTime(.now.addingTimeInterval(300)) }
+                Button("Через час") { setTime(.now.addingTimeInterval(3_600)) }
+                Button("Завтра в полночь") {
+                    if let midnight = editorCalendar.dateInterval(of: .day, for: .now)?.end { setTime(midnight) }
+                }
+            } label: {
+                Label("Быстрая дата", systemImage: "clock.badge")
+            }
+        } header: {
+            Text("Тот самый момент")
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(formattedTargetDate)
+                if !timeZoneID.isEmpty {
+                    Text("На этом устройстве — \(targetDate.formatted(date: .abbreviated, time: .standard))")
+                }
+                if targetDate <= .now { Text("Выберите дату и время в будущем.").foregroundStyle(.orange) }
+            }
+        }
+    }
+
+    private func setTime(_ value: Date) {
+        date = value
+        seconds = editorCalendar.component(.second, from: value)
+    }
+
+    private nonisolated static func loadPhoto(_ item: PhotosPickerItem) async -> Data? {
+        guard let data = try? await item.loadTransferable(type: Data.self), !Task.isCancelled,
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1440
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
+    }
+
+    private func save(asCopy: Bool = false) {
+        guard !cleanTitle.isEmpty, selectedPhoto == nil else { return }
+        guard targetDate > .now else {
+            saveError = String(localized: "Выберите дату и время в будущем.")
+            return
+        }
+        if !asCopy, let original, store.events.first(where: { $0.id == original.id }) != original {
+            showConflict = true
+            return
+        }
         let preserveAnnualDate = source?.repeatsAnnually == true && repeatsAnnually
             && editorCalendar.isDate(targetDate, inSameDayAs: initialDate)
-            && repeatTimeZoneID == (source?.repeatTimeZoneID ?? "")
-        let event = CountdownEvent(id: original?.id ?? UUID(), title: cleanTitle, date: targetDate,
-                                   createdAt: original?.createdAt ?? .now, symbol: symbol, theme: theme,
+            && timeZoneID == (source?.timeZoneID ?? "")
+        let startYear = editorCalendar.component(.year, from: targetDate)
+        let existing = asCopy ? nil : original
+        let event = CountdownEvent(id: existing?.id ?? UUID(), title: cleanTitle, date: targetDate,
+                                   createdAt: existing?.createdAt ?? .now, symbol: symbol, theme: theme,
                                    note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                    reminderOffsets: Array(reminderOffsets).sorted(by: >),
                                    repeatsAnnually: repeatsAnnually,
                                    repeatMonth: preserveAnnualDate ? source?.repeatMonth : nil,
                                    repeatDay: preserveAnnualDate ? source?.repeatDay : nil,
-                                   repeatTimeZoneID: repeatTimeZoneID.isEmpty ? nil : repeatTimeZoneID,
+                                   timeZoneID: timeZoneID.isEmpty ? nil : timeZoneID,
+                                   repeatStartYear: preserveAnnualDate ? source?.repeatStartYear : startYear,
                                    category: category, photoData: photoData)
-        if store.save(event) { dismiss() }
-        else {
+        if store.save(event) {
+            onSaved()
+            dismiss()
+        } else {
             saveError = store.errorMessage
             store.errorMessage = nil
         }
-    }
-
-    private func applyTemplate(symbol: String, theme: EventTheme, category: String, annual: Bool) {
-        self.symbol = symbol
-        self.theme = theme
-        self.category = category
-        repeatsAnnually = annual
-        reminderOffsets = [86_400, 0]
     }
 
     private func reminderBinding(for offset: Int) -> Binding<Bool> {

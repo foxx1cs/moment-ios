@@ -25,9 +25,13 @@ struct CountdownEventQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [CountdownEventEntity] {
         let events = (try? SharedStore.live().read().events) ?? []
-        return events
-            .sorted { $0.nextOccurrence(after: .now) < $1.nextOccurrence(after: .now) }
-            .map(CountdownEventEntity.init)
+        let now = Date.now
+        return events.sorted {
+            let left = $0.nextOccurrence(after: now)
+            let right = $1.nextOccurrence(after: now)
+            if (left > now) != (right > now) { return left > now }
+            return left > now ? left < right : left > right
+        }.map(CountdownEventEntity.init)
     }
 }
 

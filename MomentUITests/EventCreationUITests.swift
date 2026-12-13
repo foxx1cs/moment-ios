@@ -12,10 +12,12 @@ final class EventCreationUITests: XCTestCase {
         let create = app.buttons["createEventButton"]
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         XCTAssertTrue(create.isEnabled)
+        attachScreenshot(app, name: "First launch")
         create.tap()
 
         let title = app.textFields["eventTitleField"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
+        attachScreenshot(app, name: "New event editor")
         title.tap()
         title.typeText("Sideload test event")
         let save = app.buttons["saveEventButton"]
@@ -35,11 +37,32 @@ final class EventCreationUITests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
         attachScreenshot(app, name: "Event persists after relaunch")
 
+        event.tap()
+        let focus = app.buttons["openFocus"]
+        XCTAssertTrue(focus.waitForExistence(timeout: 10))
+        attachScreenshot(app, name: "Event detail")
+        focus.tap()
+        let close = app.buttons["closeFocus"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        attachScreenshot(app, name: "Full screen countdown")
+        close.tap()
+        let closeDetails = app.buttons["closeDetails"]
+        XCTAssertTrue(closeDetails.waitForExistence(timeout: 10))
+        closeDetails.tap()
+
         // Check the second entry point (+) as well as the empty-state button.
         let add = app.buttons["addEventButton"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
         XCTAssertTrue(add.isEnabled)
         add.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let birthday = app.buttons["template-birthday"]
+        XCTAssertTrue(birthday.waitForExistence(timeout: 5))
+        birthday.tap()
+        XCTAssertTrue(birthday.isSelected)
+        app.buttons["editSeconds"].tap()
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
+        attachScreenshot(app, name: "Birthday and precision controls")
     }
 
     @MainActor

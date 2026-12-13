@@ -8,6 +8,7 @@ final class EventStore: ObservableObject {
     @Published private(set) var isLoaded = false
     @Published private(set) var widgetsAvailable = false
 
+    let folderSync: FolderSync?
     private let localStoreProvider: () throws -> SharedStore
     private let sharedStoreProvider: () throws -> SharedStore
     private let reloadWidgets: () -> Void
@@ -29,14 +30,16 @@ final class EventStore: ObservableObject {
         }
         #endif
         self.init(localStoreProvider: { try SharedStore.local() },
-                  sharedStoreProvider: { try SharedStore.live() })
+                  sharedStoreProvider: { try SharedStore.live() }, folderSync: FolderSync())
     }
 
     init(localStoreProvider: @escaping () throws -> SharedStore,
          sharedStoreProvider: @escaping () throws -> SharedStore,
+         folderSync: FolderSync? = nil,
          reloadWidgets: @escaping () -> Void = {
              WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.widgetKind)
          }) {
+        self.folderSync = folderSync
         self.localStoreProvider = localStoreProvider
         self.sharedStoreProvider = sharedStoreProvider
         self.reloadWidgets = reloadWidgets
@@ -56,12 +59,8 @@ final class EventStore: ObservableObject {
                 }
                 try local.write(initial)
             }
-            archive = try local.read()
-            isLoaded = true
-            errorMessage = nil
-            syncWidgets()
-            scheduleReminders(events: archive.events)
-            Task { await LiveActivityManager.shared.reconcile(events: archive.events) }
+            apply(try local.read())
+            folderSync?.schedule(store: self)
         } catch {
             isLoaded = false
             widgetsAvailable = false
@@ -70,7 +69,6 @@ final class EventStore: ObservableObject {
     }
 
     var events: [CountdownEvent] { archive.events }
-    var featured: CountdownEvent? { archive.pinnedEvent }
 
     @discardableResult
     func save(_ event: CountdownEvent) -> Bool {
@@ -80,7 +78,8 @@ final class EventStore: ObservableObject {
         } else {
             next.events.append(event)
         }
-        if next.pinnedID == nil { next.pinnedID = event.id }
+        if archive.events.isEmpty { next.pinnedID = event.id }
+        next.recordChange(id: event.id)
         return commit(next, requestReminderPermission: !event.reminderOffsets.isEmpty)
     }
 
@@ -88,13 +87,14 @@ final class EventStore: ObservableObject {
     func delete(_ event: CountdownEvent) -> Bool {
         var next = archive
         next.events.removeAll { $0.id == event.id }
+        next.recordChange(id: event.id, deleted: true)
         if next.pinnedID == event.id { next.pinnedID = nil }
         return commit(next)
     }
 
-    func pin(_ event: CountdownEvent) {
+    func togglePin(_ event: CountdownEvent) {
         var next = archive
-        next.pinnedID = event.id
+        next.pinnedID = next.pinnedID == event.id ? nil : event.id
         _ = commit(next)
     }
 
@@ -105,9 +105,10 @@ final class EventStore: ObservableObject {
         var additions: [CountdownEvent] = []
         for event in imported.events where knownIDs.insert(event.id).inserted {
             additions.append(event)
+            next.recordChange(id: event.id)
         }
         next.events.append(contentsOf: additions)
-        if next.pinnedID == nil {
+        if archive.events.isEmpty {
             if let importedID = imported.pinnedID,
                next.events.contains(where: { $0.id == importedID }) {
                 next.pinnedID = importedID
@@ -128,15 +129,39 @@ final class EventStore: ObservableObject {
         do {
             // Saving in the app never depends on widget provisioning or sync.
             try localStoreProvider().write(next)
-            archive = next
-            syncWidgets()
-            scheduleReminders(events: next.events, requestAuthorization: requestReminderPermission)
-            Task { await LiveActivityManager.shared.reconcile(events: next.events) }
+            apply(next, requestReminderPermission: requestReminderPermission)
+            folderSync?.schedule(store: self)
             return true
         } catch {
             errorMessage = error.localizedDescription
             return false
         }
+    }
+
+    func prepareSync() throws {
+        guard isLoaded else { throw SyncError.invalidSnapshot }
+        if archive.syncHistory == nil {
+            var next = archive
+            next.startHistory()
+            try localStoreProvider().write(next)
+            archive = next
+        }
+    }
+
+    func acceptSync(_ merged: EventArchive) throws {
+        guard isLoaded else { throw SyncError.invalidSnapshot }
+        guard merged != archive else { return }
+        try localStoreProvider().write(merged)
+        apply(merged)
+    }
+
+    private func apply(_ next: EventArchive, requestReminderPermission: Bool = false) {
+        archive = next
+        isLoaded = true
+        errorMessage = nil
+        syncWidgets()
+        scheduleReminders(events: next.events, requestAuthorization: requestReminderPermission)
+        Task { await LiveActivityManager.shared.reconcile(events: next.events) }
     }
 
     private func scheduleReminders(events: [CountdownEvent], requestAuthorization: Bool = false) {
@@ -151,10 +176,13 @@ final class EventStore: ObservableObject {
         do {
             let shared = try sharedStoreProvider()
             // Do not replace an unreadable pre-existing archive silently.
-            _ = try shared.read()
-            try shared.write(archive)
+            let previous = try shared.read()
+            let summary = archive.widgetArchive
+            if !shared.hasArchive || previous != summary {
+                try shared.write(summary)
+                reloadWidgets()
+            }
             widgetsAvailable = true
-            reloadWidgets()
         } catch {
             widgetsAvailable = false
             // Widget failures are nonfatal: the local save is already durable.

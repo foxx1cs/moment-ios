@@ -70,6 +70,12 @@ struct EventHero: View {
                 Text(targetDate.formatted(.dateTime.day().month(.wide).year().hour().minute().second()))
                     .font(.subheadline)
                     .opacity(0.65)
+                if let zone = event.eventTimeZone, zone != .current {
+                    Text(EventTime.label(for: zone, at: targetDate))
+                        .font(.caption).opacity(0.8)
+                    Text(targetDate, format: Date.FormatStyle(date: .abbreviated, time: .standard, timeZone: zone))
+                        .font(.caption.monospacedDigit())
+                }
                 if event.repeatsAnnually {
                     Label("Повторяется каждый год", systemImage: "repeat")
                         .font(.system(size: 10, weight: .medium))
@@ -84,13 +90,6 @@ struct EventHero: View {
             }
             .frame(height: 3)
             .accessibilityHidden(true)
-            HStack {
-                Text(targetDate > now ? "Каждая секунда приближает" : "Время создавать новые воспоминания")
-                    .font(.system(size: 11))
-                Spacer(minLength: 4)
-                Image(systemName: "arrow.up.right")
-            }
-            .opacity(0.6)
         }
         .padding(24)
         .foregroundStyle(event.photoData == nil ? Palette.ink : .white)
@@ -99,13 +98,7 @@ struct EventHero: View {
                 .fill(LinearGradient(colors: [event.theme.color, event.theme.color.opacity(0.82)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
                 .overlay {
-                    if let data = event.photoData, let image = UIImage(data: data) {
-                        GeometryReader { geometry in
-                            Image(uiImage: image).resizable().scaledToFill()
-                                .frame(width: geometry.size.width, height: geometry.size.height).clipped()
-                                .overlay(.black.opacity(0.58))
-                        }
-                    }
+                    if let data = event.photoData { HeroPhoto(data: data).equatable() }
                 }
                 .overlay(alignment: .topTrailing) {
                     Circle().stroke(.white.opacity(0.12), lineWidth: 45)
@@ -115,6 +108,22 @@ struct EventHero: View {
                 .clipShape(RoundedRectangle(cornerRadius: 30))
         }
         .contentShape(RoundedRectangle(cornerRadius: 30))
+    }
+}
+
+private struct HeroPhoto: View, Equatable {
+    let data: Data
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let image = UIImage(data: data) {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height).clipped()
+                    .overlay(.black.opacity(0.58))
+            } else {
+                Color.black.opacity(0.58)
+            }
+        }
     }
 }
 

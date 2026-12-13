@@ -50,7 +50,7 @@ final class WidgetSetupUITests: XCTestCase {
         if done.waitForExistence(timeout: 5) { done.tap() }
 
         let widget = home.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Укажите дату и время")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Укажите дату и время", "Add a date and time")).firstMatch
         XCTAssertTrue(widget.waitForExistence(timeout: 15), home.debugDescription)
         widget.press(forDuration: 1.3)
         let editWidget = home.buttons.matching(
@@ -61,14 +61,14 @@ final class WidgetSetupUITests: XCTestCase {
         editWidget.tap()
 
         let manualRows = home.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ OR (label BEGINSWITH %@ AND label CONTAINS %@)",
-            "Вручную", "Настройка", "Вручную"
+            format: "label IN %@ OR (label BEGINSWITH %@ AND label CONTAINS %@) OR (label BEGINSWITH %@ AND label CONTAINS %@)",
+            ["Вручную", "Manual"], "Настройка", "Вручную", "Setup", "Manual"
         ))
         XCTAssertTrue(manualRows.firstMatch.waitForExistence(timeout: 5), home.debugDescription)
         let manual = try XCTUnwrap(manualRows.allElementsBoundByIndex.first(where: { $0.isHittable }), home.debugDescription)
         manual.tap()
         let fromApp = home.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Из приложения")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Из приложения", "From the App")).firstMatch
         XCTAssertTrue(fromApp.waitForExistence(timeout: 5), "The mode chooser must actually open. " + home.debugDescription)
         let chooser = XCTAttachment(screenshot: home.screenshot())
         chooser.name = "Native widget mode chooser"
@@ -76,12 +76,12 @@ final class WidgetSetupUITests: XCTestCase {
         add(chooser)
 
         let choices = home.descendants(matching: .any).matching(NSPredicate(
-            format: "label BEGINSWITH %@ AND NOT label CONTAINS %@", "Вручную", "Вручную:"
+            format: "(label BEGINSWITH %@ OR label BEGINSWITH %@) AND NOT label CONTAINS %@", "Вручную", "Manual", ":"
         ))
         let manualChoice = try XCTUnwrap(choices.allElementsBoundByIndex.first(where: { $0.isHittable }), home.debugDescription)
         manualChoice.tap()
         let date = home.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Дата и время")).firstMatch
+            .matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Дата и время", "Date and time")).firstMatch
         XCTAssertTrue(date.waitForExistence(timeout: 5), home.debugDescription)
         let fields = XCTAttachment(screenshot: home.screenshot())
         fields.name = "Native widget manual configuration"

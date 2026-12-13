@@ -1546,7 +1546,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create a post card"
+            "value": "Create a share image"
           }
         }
       }
@@ -2147,6 +2147,426 @@
           "stringUnit": {
             "state": "translated",
             "value": "Current time zone"
+          }
+        }
+      }
+    },
+    "Город или часовой пояс": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "City or time zone"
+          }
+        }
+      }
+    },
+    "Часовой пояс": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time zone"
+          }
+        }
+      }
+    },
+    "Не удалось открыть календарь": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t open your calendar"
+          }
+        }
+      }
+    },
+    "Поиск в календаре": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search calendar"
+          }
+        }
+      }
+    },
+    "Не гасить экран": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep screen on"
+          }
+        }
+      }
+    },
+    "На весь экран": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full screen"
+          }
+        }
+      }
+    },
+    "Открепить": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpin"
+          }
+        }
+      }
+    },
+    "Без закрепления на главном экране показывается ближайшее событие.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpin to show the next upcoming event on the home screen."
+          }
+        }
+      }
+    },
+    "Удалить событие на всех синхронизированных устройствах?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this event from all synced devices?"
+          }
+        }
+      }
+    },
+    "Синхронизация через «Файлы»": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync using Files"
+          }
+        }
+      }
+    },
+    "Создайте отдельную папку в iCloud Drive и выберите её на каждом устройстве. Moment проверяет изменения при открытии приложения и после сохранения.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a dedicated folder in iCloud Drive and select it on each device. Moment checks for changes when you open the app and after you save."
+          }
+        }
+      }
+    },
+    "В папку попадут все события, включая заметки и фотографии. Изменения и удаления переносятся между устройствами. При двух правках сохраняется последняя.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder will contain all events, including notes and photos. Edits and deletions sync across devices. If you edit an event twice, the latest change wins."
+          }
+        }
+      }
+    },
+    "Папка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        }
+      }
+    },
+    "Последняя проверка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked"
+          }
+        }
+      }
+    },
+    "Обновление событий…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating events…"
+          }
+        }
+      }
+    },
+    "Синхронизировать сейчас": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync now"
+          }
+        }
+      }
+    },
+    "Скорость передачи файлов зависит от iCloud Drive. Главное событие выбирается отдельно на каждом устройстве.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer times depend on iCloud Drive. Each device has its own featured event."
+          }
+        }
+      }
+    },
+    "Не удалось синхронизировать": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t sync events"
+          }
+        }
+      }
+    },
+    "Выбрать папку": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose folder"
+          }
+        }
+      }
+    },
+    "Выбрать другую папку": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another folder"
+          }
+        }
+      }
+    },
+    "Отключить на этом устройстве": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect this device"
+          }
+        }
+      }
+    },
+    "После отключения события и файлы в папке сохранятся.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnecting keeps your events and the files in this folder."
+          }
+        }
+      }
+    },
+    "Синхронизация": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync"
+          }
+        }
+      }
+    },
+    "Загрузка фото…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading photo…"
+          }
+        }
+      }
+    },
+    "Не удалось открыть фото. Попробуйте другое.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t open this photo. Try another one."
+          }
+        }
+      }
+    },
+    "Событие изменилось на другом устройстве": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This event changed on another device"
+          }
+        }
+      }
+    },
+    "Сохранить как копию": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as a copy"
+          }
+        }
+      }
+    },
+    "Сохраните свои правки отдельным событием или закройте редактор.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your changes as a separate event or close the editor."
+          }
+        }
+      }
+    },
+    "Местный": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local"
+          }
+        }
+      }
+    },
+    "Через 5 минут": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In 5 minutes"
+          }
+        }
+      }
+    },
+    "Через час": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In an hour"
+          }
+        }
+      }
+    },
+    "Завтра в полночь": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midnight tonight"
+          }
+        }
+      }
+    },
+    "Быстрая дата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick dates"
+          }
+        }
+      }
+    },
+    "На этом устройстве — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this device — %@"
+          }
+        }
+      }
+    },
+    "Ещё": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "Фильтры и сортировка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter and sort"
+          }
+        }
+      }
+    },
+    "Сбросить фильтр": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear filter"
+          }
+        }
+      }
+    },
+    "Не удалось прочитать данные Moment в папке. Проверьте файлы и повторите попытку.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read Moment data in the folder. Check the files and try again."
+          }
+        }
+      }
+    },
+    "В папке данные более новой версии. Обновите Moment.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder contains data from a newer version. Update Moment."
+          }
+        }
+      }
+    },
+    "Нет доступа к папке. Выберите её заново в «Файлах».": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder access is unavailable. Select it again in Files."
+          }
+        }
+      }
+    },
+    "Выход игры": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game release"
+          }
+        }
+      }
+    },
+    "Концерт": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concert"
           }
         }
       }
