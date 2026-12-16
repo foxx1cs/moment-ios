@@ -222,10 +222,15 @@ final class PersonalizationUITests: XCTestCase {
         reveal(group, in: app)
         tap(group)
         tap(app.buttons["New group"])
-        let name = app.textFields["groupName"]
-        reveal(name, in: app)
+        let prompt = app.alerts.firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        let name = prompt.textFields.firstMatch
         tap(name)
         name.typeText("Road trips")
+        keep(app, "New group dialog")
+        tap(prompt.buttons["Add"])
+        XCTAssertTrue(group.waitForExistence(timeout: 10))
+        XCTAssertTrue(group.label.contains("Road trips") || String(describing: group.value).contains("Road trips"))
         tap(app.buttons["saveEventButton"])
         XCTAssertTrue(app.buttons["featuredEvent"].waitForExistence(timeout: 10))
         app.terminate()

@@ -15,6 +15,14 @@ enum EventGroup {
         }
     }
 
+    static func resolve(_ input: String, among groups: [String]) -> String? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidate = String(trimmed.prefix(28)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !candidate.isEmpty else { return nil }
+        return groups.first { name($0).localizedCaseInsensitiveCompare(candidate) == .orderedSame }
+            ?? "custom:" + candidate
+    }
+
     static func available(in events: [CountdownEvent]) -> [String] {
         let known = Set(events.map(\.category))
         return builtIn + known.subtracting(builtIn).sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending }

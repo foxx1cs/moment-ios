@@ -3730,6 +3730,26 @@
           }
         }
       }
+    },
+    "Добавить": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "До 28 символов. Группа сохранится вместе с событием.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 28 characters. The group is saved with the event."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

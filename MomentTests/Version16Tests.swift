@@ -32,6 +32,12 @@ final class Version16Tests: XCTestCase {
         XCTAssertEqual(restored, archive)
         XCTAssertEqual(EventGroup.name(restored.events[0].category), "Trips")
         XCTAssertEqual(EventGroup.available(in: restored.events + restored.events).filter { $0 == "custom:Trips" }.count, 1)
+        let groups = EventGroup.available(in: restored.events)
+        XCTAssertNil(EventGroup.resolve("  ", among: groups))
+        XCTAssertEqual(EventGroup.resolve(" trips ", among: groups), "custom:Trips")
+        XCTAssertEqual(EventGroup.resolve("  Hiking  ", among: groups), "custom:Hiking")
+        XCTAssertEqual(EventGroup.resolve(String(repeating: "a", count: 40), among: groups),
+                       "custom:" + String(repeating: "a", count: 28))
         XCTAssertEqual(CardAppearance(blur: 90).blurRadius, 24)
         XCTAssertEqual(CardAppearance(blur: -2).blurRadius, 0)
     }

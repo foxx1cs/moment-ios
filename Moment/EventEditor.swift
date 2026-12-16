@@ -16,6 +16,8 @@ struct EventEditor: View {
     @State private var isPrivate: Bool
     @State private var authenticating = false
     @State private var customGroup = ""
+    @State private var showGroupPrompt = false
+    @State private var newGroups: [String] = []
     @State private var ignoreSuggestion: String?
     @State private var selectedTemplate: EventTemplate?
     @State private var choosingSeconds = false
@@ -133,12 +135,29 @@ struct EventEditor: View {
 
     private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var resolvedGroup: String? {
-        guard category == "new" else { return category }
-        let name = customGroup.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return nil }
-        return EventGroup.available(in: store.events).first { EventGroup.name($0).localizedCaseInsensitiveCompare(name) == .orderedSame }
-            ?? "custom:" + name
+    private var groupChoices: [String] {
+        var groups = EventGroup.available(in: store.events)
+        for group in newGroups + [category] where !groups.contains(group) { groups.append(group) }
+        return groups
+    }
+
+    private var groupSelection: Binding<String> {
+        Binding(get: { category }, set: { value in
+            if value == "new" {
+                focusedField = nil
+                customGroup = ""
+                showGroupPrompt = true
+            } else {
+                category = value
+            }
+        })
+    }
+
+    private func addGroup() {
+        let groups = groupChoices
+        guard let id = EventGroup.resolve(customGroup, among: groups) else { return }
+        if !groups.contains(id) { newGroups.append(id) }
+        category = id
     }
 
     private var validTime: Bool { countsUp ? targetDate <= .now : targetDate > .now }
@@ -241,6 +260,14 @@ struct EventEditor: View {
             .alert("Не удалось сохранить", isPresented: Binding(
                 get: { saveError != nil }, set: { if !$0 { saveError = nil } }
             )) { Button("Понятно") { saveError = nil } } message: { Text(saveError ?? "") }
+            .alert("Новая группа", isPresented: $showGroupPrompt) {
+                TextField("Название группы", text: $customGroup)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("groupName")
+                Button("Отмена", role: .cancel) {}
+                Button("Добавить") { addGroup() }
+                    .disabled(customGroup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            } message: { Text("До 28 символов. Группа сохранится вместе с событием.") }
             .confirmationDialog("Событие изменилось на другом устройстве", isPresented: $showConflict,
                                 titleVisibility: .visible) {
                 Button("Сохранить как копию") { save(asCopy: true) }
@@ -254,7 +281,7 @@ struct EventEditor: View {
                     Button("Сохранить") { save() }
                         .accessibilityIdentifier("saveEventButton")
                         .fontWeight(.semibold)
-                        .disabled(cleanTitle.isEmpty || cleanTitle.count > 60 || !validTime || !store.isLoaded || selectedPhoto != nil || authenticating || resolvedGroup == nil)
+                        .disabled(cleanTitle.isEmpty || cleanTitle.count > 60 || !validTime || !store.isLoaded || selectedPhoto != nil || authenticating)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -396,18 +423,13 @@ struct EventEditor: View {
                 Label("Оформление", systemImage: "paintpalette")
             }
             .accessibilityIdentifier("editAppearance")
-            Picker("Группа", selection: $category) {
-                ForEach(EventGroup.available(in: store.events), id: \.self) { id in
+            Picker("Группа", selection: groupSelection) {
+                ForEach(groupChoices, id: \.self) { id in
                     Text(EventGroup.name(id)).tag(id)
                 }
                 Text("Новая группа").tag("new")
             }
             .accessibilityIdentifier("eventGroup")
-            if category == "new" {
-                TextField("Название группы", text: $customGroup)
-                    .onChange(of: customGroup) { _, value in customGroup = String(value.prefix(28)) }
-                    .accessibilityIdentifier("groupName")
-            }
             Toggle(isOn: Binding(get: { isPrivate }, set: setPrivacy)) {
                 Label("Личное событие", systemImage: "lock")
             }
@@ -530,7 +552,7 @@ struct EventEditor: View {
     }
 
     private func save(asCopy: Bool = false) {
-        guard !cleanTitle.isEmpty, cleanTitle.count <= 60, selectedPhoto == nil, let resolvedGroup else { return }
+        guard !cleanTitle.isEmpty, cleanTitle.count <= 60, selectedPhoto == nil else { return }
         guard validTime else {
             saveError = countsUp ? String(localized: "Выберите прошедшую дату.") : String(localized: "Выберите дату и время в будущем.")
             return
@@ -553,7 +575,7 @@ struct EventEditor: View {
                                    repeatDay: preserveAnnualDate ? source?.repeatDay : nil,
                                    timeZoneID: timeZoneID.isEmpty ? nil : timeZoneID,
                                    repeatStartYear: preserveAnnualDate ? source?.repeatStartYear : startYear,
-                                   category: resolvedGroup, photoData: photoData,
+                                   category: category, photoData: photoData,
                                    appearance: appearance, countsUp: countsUp, isPrivate: isPrivate,
                                    catalogID: existing?.catalogID)
         if store.save(event) {
