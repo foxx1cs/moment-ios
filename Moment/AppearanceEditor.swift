@@ -113,13 +113,27 @@ struct AppearanceEditor: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("Шрифт", selection: $style.typeface) {
+                    Text("Шрифт").font(.headline)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 125))], spacing: 8) {
                         ForEach(CardFont.allCases, id: \.self) { font in
-                            Text(font.name).font(.system(.body, design: font.design)).tag(font)
+                            let selected = style.typeface == font
+                            Button { style.typeface = font } label: {
+                                Text(font.name)
+                                    .font(.system(.subheadline, design: font.design, weight: .medium))
+                                    .minimumScaleFactor(0.75).lineLimit(1)
+                                    .padding(.horizontal, 4)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .foregroundStyle(selected ? Palette.ink : Color.primary)
+                                    .background(selected ? theme.color : Palette.background,
+                                                in: RoundedRectangle(cornerRadius: 13))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("font-" + font.rawValue)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
-                    .pickerStyle(.navigationLink)
                     Toggle("Цифры над названием", isOn: $style.numbersFirst)
+                        .accessibilityIdentifier("numbersFirst")
                     if style.scene == .classic {
                         if preview.photoData == nil {
                             Divider()
@@ -136,7 +150,7 @@ struct AppearanceEditor: View {
                                 Picker("Конец градиента", selection: $style.endColor) {
                                     Text("Авто").tag(Optional<EventTheme>.none)
                                     ForEach(EventTheme.allCases) { color in Text(color.name).tag(Optional(color)) }
-                                }.labelsHidden()
+                                }.labelsHidden().accessibilityIdentifier("gradientEnd")
                             }
                         } else {
                             Label("Размытие фотографии", systemImage: "drop.halffull")

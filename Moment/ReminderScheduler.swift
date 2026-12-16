@@ -15,21 +15,26 @@ enum ReminderScheduler {
         return parts
     }
 
+    static func stalePrivateTitle(_ request: UNNotificationRequest, protected: Set<String>) -> String? {
+        guard request.identifier.hasPrefix(identifierPrefix) else { return nil }
+        let id = request.content.userInfo["eventID"] as? String
+            ?? String(request.identifier.dropFirst(identifierPrefix.count).prefix(36))
+        guard protected.contains(id), request.content.title != String(localized: "Личное событие") else { return nil }
+        return request.identifier
+    }
+
     static func sync(events: [CountdownEvent], requestAuthorization: Bool) async {
         let center = UNUserNotificationCenter.current()
         let protected = Set(events.lazy.filter(\.isPrivate).map { $0.id.uuidString })
+        let existing = await center.pendingNotificationRequests()
         if !protected.isEmpty {
+            // Remove public titles first, even if a replacement request later fails.
+            let old = existing.compactMap { stalePrivateTitle($0, protected: protected) }
+            if !old.isEmpty { center.removePendingNotificationRequests(withIdentifiers: old) }
             let delivered = await center.deliveredNotifications()
-            let stale = delivered.compactMap { notification -> String? in
-                let request = notification.request
-                guard request.identifier.hasPrefix(identifierPrefix),
-                      let id = request.content.userInfo["eventID"] as? String, protected.contains(id),
-                      request.content.title != String(localized: "Личное событие") else { return nil }
-                return request.identifier
-            }
+            let stale = delivered.compactMap { stalePrivateTitle($0.request, protected: protected) }
             if !stale.isEmpty { center.removeDeliveredNotifications(withIdentifiers: stale) }
         }
-        let existing = await center.pendingNotificationRequests()
         let existingIDs = existing.map(\.identifier).filter { $0.hasPrefix(identifierPrefix) }
 
         let now = Date.now

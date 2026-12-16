@@ -57,6 +57,37 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor
+    func testPhotoBlurFontGradientAndNumberPositionAffectExports() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let sample = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 200)).image { context in
+            UIColor.blue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 120, height: 200))
+            UIColor.yellow.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 60, height: 200))
+        }
+        var event = CountdownEvent(title: "Family", date: now.addingTimeInterval(10_000), createdAt: now)
+        func render() throws -> Data {
+            try XCTUnwrap(EventImageShareSheet.render(event, at: now)?.pngData())
+        }
+        let plain = try render()
+        event.appearance.endColor = .rose
+        let gradient = try render()
+        XCTAssertNotEqual(plain, gradient)
+        event.appearance.typeface = .serif
+        let font = try render()
+        XCTAssertNotEqual(font, gradient)
+        event.appearance.numbersFirst = true
+        let position = try render()
+        XCTAssertNotEqual(position, font)
+        event.photoData = try XCTUnwrap(sample.pngData())
+        let sharp = try render()
+        XCTAssertNotEqual(sharp, position)
+        event.appearance.blur = 20
+        let soft = try render()
+        XCTAssertNotEqual(soft, sharp)
+    }
+
+    @MainActor
     func testAppBundleContainsTheAlternateIconsAndShortcutDefinitions() throws {
         let bundle = Bundle.main
         let icons = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])

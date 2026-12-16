@@ -182,6 +182,57 @@ final class PersonalizationUITests: XCTestCase {
     }
 
     @MainActor
+    func testCustomGroupAndCardSettingsSurviveRelaunch() {
+        let app = launch()
+        tap(app.buttons["createEventButton"])
+        let title = app.textFields["eventTitleField"]
+        tap(title)
+        title.typeText("Weekend in 10 days")
+        tap(app.buttons["useSmartDate"])
+        let appearance = app.buttons["editAppearance"]
+        reveal(appearance, in: app)
+        tap(appearance)
+        let serif = app.buttons["font-serif"]
+        reveal(serif, in: app)
+        tap(serif)
+        XCTAssertTrue(serif.isSelected)
+        let placement = app.switches["numbersFirst"]
+        reveal(placement, in: app)
+        placement.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(placement.value as? String, "1")
+        let gradient = app.buttons["gradientEnd"]
+        reveal(gradient, in: app)
+        tap(gradient)
+        tap(app.buttons["Rose"])
+        keep(app, "Font position and gradient editor")
+        tap(app.navigationBars.buttons.firstMatch)
+        let group = app.buttons["eventGroup"]
+        reveal(group, in: app)
+        tap(group)
+        tap(app.buttons["New group"])
+        let name = app.textFields["groupName"]
+        reveal(name, in: app)
+        tap(name)
+        name.typeText("Road trips")
+        tap(app.buttons["saveEventButton"])
+        XCTAssertTrue(app.buttons["featuredEvent"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments = ["--ui-testing-no-app-group", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["featuredEvent"].waitForExistence(timeout: 10))
+        keep(app, "Personalized gradient and serif timer")
+        tap(app.buttons["featuredEvent"])
+        tap(app.buttons["editEvent"])
+        reveal(group, in: app)
+        XCTAssertTrue(group.label.contains("Road trips") || String(describing: group.value).contains("Road trips"))
+        tap(appearance)
+        reveal(serif, in: app)
+        XCTAssertTrue(serif.isSelected)
+        XCTAssertEqual(placement.value as? String, "1")
+        XCTAssertTrue(gradient.label.contains("Rose") || String(describing: gradient.value).contains("Rose"))
+    }
+
+    @MainActor
     func testLiveWidgetStylePreviews() {
         let app = launch()
         let guide = app.buttons["openWidgetGuide"]

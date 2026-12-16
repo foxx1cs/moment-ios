@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import Moment
 
 final class Version16Tests: XCTestCase {
@@ -331,5 +332,21 @@ final class Version16Tests: XCTestCase {
             XCTFail("The result of a cancelled authentication was accepted")
         } catch is CancellationError {}
         XCTAssertFalse(store.hasPrivateAccess)
+    }
+
+    func testPreviouslyScheduledPublicTitlesArePurgedOnProtection() {
+        let id = UUID().uuidString
+        let identifier = ReminderScheduler.identifierPrefix + id + ".0.1800000000"
+        let content = UNMutableNotificationContent()
+        content.title = "Old name"
+        let older = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        XCTAssertEqual(ReminderScheduler.stalePrivateTitle(older, protected: [id]), identifier)
+        XCTAssertNil(ReminderScheduler.stalePrivateTitle(older, protected: [UUID().uuidString]))
+        content.userInfo = ["eventID": id]
+        let current = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        XCTAssertEqual(ReminderScheduler.stalePrivateTitle(current, protected: [id]), identifier)
+        content.title = String(localized: "Личное событие")
+        let safe = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        XCTAssertNil(ReminderScheduler.stalePrivateTitle(safe, protected: [id]))
     }
 }
