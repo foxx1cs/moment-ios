@@ -1,22 +1,6 @@
 import WidgetKit
 import Foundation
 
-struct CountdownEntry: TimelineEntry {
-    let date: Date
-    let event: CountdownEvent?
-    var targetDate: Date? = nil
-    var unavailable = false
-    var deleted = false
-    var manual = false
-    var style: WidgetAppearance = .classic
-
-    func styled(_ appearance: WidgetAppearance) -> Self {
-        var entry = self
-        entry.style = appearance
-        return entry
-    }
-}
-
 struct CountdownProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> CountdownEntry {
         let preview = CountdownEvent.preview

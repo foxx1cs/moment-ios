@@ -155,6 +155,8 @@ def main():
     assets = ROOT / "Moment/Assets.xcassets"
     check({icon.stem for icon in assets.glob("*.appiconset")} ==
           {"AppIcon", "Midnight", "Dusk", "Aurora"}, "Missing launcher icon")
+    check({icon.stem for icon in assets.glob("Preview*.imageset")} ==
+          {"PreviewMidnight", "PreviewDusk", "PreviewAurora"}, "Missing icon previews")
     for catalog in assets.rglob("Contents.json"):
         content = json.loads(catalog.read_text())
         for entry in content.get("images", []):
@@ -163,8 +165,9 @@ def main():
                 check(file.exists(), f"Missing image {file}")
                 data = file.read_bytes()
                 check(data[:8] == b"\x89PNG\r\n\x1a\n", "Icon is not a PNG")
-                check(int.from_bytes(data[16:20], "big") == 1024, "Incorrect icon width")
-                check(int.from_bytes(data[20:24], "big") == 1024, "Incorrect icon height")
+                size = 168 if catalog.parent.name.endswith(".imageset") else 1024
+                check(int.from_bytes(data[16:20], "big") == size, f"Incorrect icon width: {file}")
+                check(int.from_bytes(data[20:24], "big") == size, f"Incorrect icon height: {file}")
                 check(data[25] == 2, "Icon must be opaque RGB")
     print("PASS shared scheme and four opaque 1024px app icons")
 

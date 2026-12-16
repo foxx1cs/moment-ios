@@ -1,8 +1,17 @@
 import SwiftUI
+import WidgetKit
 
 struct WidgetGuide: View {
     @EnvironmentObject private var store: EventStore
     @Environment(\.dismiss) private var dismiss
+
+    @State private var style = WidgetAppearance.classic
+    @State private var previewDate = Date.now
+
+    private var sample: CountdownEntry {
+        let event = CountdownEvent.preview
+        return CountdownEntry(date: previewDate, event: event, targetDate: event.date, style: style)
+    }
 
     var body: some View {
         NavigationStack {
@@ -24,18 +33,19 @@ struct WidgetGuide: View {
                         Text("Ближе с каждой\nсекундой.")
                             .font(.system(size: 34, weight: .semibold, design: .rounded))
                             .multilineTextAlignment(.center)
-                        VStack(alignment: .leading, spacing: 7) {
-                            Label("Большое путешествие", systemImage: "airplane")
-                                .font(.system(size: 13, weight: .medium))
-                            Text(timerInterval: Date.now...Date.now.addingTimeInterval(802_800),
-                                 countsDown: true, showsHours: true)
-                                .font(.system(size: 33, weight: .light, design: .rounded)).monospacedDigit()
-                            Text("ЧАСЫ : МИНУТЫ : СЕКУНДЫ")
-                                .font(.system(size: 8, weight: .medium)).tracking(1.5).opacity(0.6)
+                        Picker("Стиль виджета", selection: $style) {
+                            ForEach(WidgetAppearance.allCases, id: \.self) { appearance in
+                                Text(appearance.name).tag(appearance)
+                            }
                         }
-                        .padding(20).foregroundStyle(Palette.tint)
-                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.tint.opacity(0.2)))
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("widgetStylePreview")
+                        CountdownWidgetFace(entry: sample, family: .systemMedium)
+                            .padding(16)
+                            .frame(maxWidth: 350).frame(height: 164)
+                            .background { WidgetBackdrop(entry: sample) }
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .allowsHitTesting(false)
                         Text("ПРИМЕР ВИДЖЕТА").font(.system(size: 9, weight: .semibold)).tracking(2)
                             .foregroundStyle(Palette.muted)
                     }

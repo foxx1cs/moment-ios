@@ -482,6 +482,7 @@ struct HomeView: View {
             .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.05)))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("openWidgetGuide")
     }
 }
 

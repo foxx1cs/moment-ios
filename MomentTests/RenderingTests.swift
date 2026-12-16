@@ -56,6 +56,27 @@ final class RenderingTests: XCTestCase {
         XCTAssertEqual(EventTextShare(event: event).message(at: .now), event.reminderTitle)
     }
 
+    @MainActor
+    func testAppBundleContainsTheAlternateIconsAndShortcutDefinitions() throws {
+        let bundle = Bundle.main
+        let icons = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let alternates = try XCTUnwrap(icons["CFBundleAlternateIcons"] as? [String: Any])
+        XCTAssertEqual(Set(alternates.keys), Set(MomentIcon.allCases.compactMap(\.identifier)))
+        for icon in MomentIcon.allCases {
+            XCTAssertNotNil(UIImage(named: icon.previewName), "Missing icon preview " + icon.previewName)
+        }
+        XCTAssertNotNil(bundle.object(forInfoDictionaryKey: "NSFaceIDUsageDescription"))
+        let metadata = bundle.bundleURL.appendingPathComponent("Metadata.appintents/extract.actionsdata")
+        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: metadata))
+        let definitions = try XCTUnwrap(object as? [String: Any])
+        let actions = try XCTUnwrap(definitions["actions"] as? [String: Any])
+        for command in ["NextMomentIntent", "CreateMomentIntent", "MomentCatalogIntent"] {
+            XCTAssertNotNil(actions[command], "Missing action " + command)
+        }
+        let phrases = try XCTUnwrap(definitions["autoShortcuts"] as? [Any])
+        XCTAssertGreaterThanOrEqual(phrases.count, 3)
+    }
+
     private func keep(_ image: UIImage, name: String) {
         let attachment = XCTAttachment(image: image)
         attachment.name = name

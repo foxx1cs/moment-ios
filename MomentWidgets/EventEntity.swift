@@ -45,9 +45,7 @@ enum WidgetSetupMode: String, AppEnum {
     ]
 }
 
-enum WidgetAppearance: String, AppEnum {
-    case classic, horizon, orbit
-
+extension WidgetAppearance: AppEnum {
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Стиль виджета")
     static var caseDisplayRepresentations: [WidgetAppearance: DisplayRepresentation] = [
         .classic: DisplayRepresentation(title: "Классика"),

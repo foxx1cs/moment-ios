@@ -34,13 +34,8 @@ enum MomentIcon: String, CaseIterable {
         case .aurora: return String(localized: "Сияние")
         }
     }
-    var color: Color {
-        switch self {
-        case .original: return .teal
-        case .midnight: return Palette.night
-        case .dusk: return .pink
-        case .aurora: return .indigo
-        }
+    var previewName: String {
+        self == .original ? "AppIcon60x60" : "Preview" + rawValue
     }
 }
 
@@ -70,14 +65,7 @@ struct PreferencesView: View {
                         ForEach(MomentIcon.allCases, id: \.self) { icon in
                             Button { change(to: icon) } label: {
                                 VStack(spacing: 8) {
-                                    Group {
-                                        if let image = UIImage(named: icon.rawValue + "60x60") {
-                                            Image(uiImage: image).resizable()
-                                        } else {
-                                            Text("M").font(.largeTitle.bold()).foregroundStyle(.white)
-                                                .frame(maxWidth: .infinity, maxHeight: .infinity).background(icon.color)
-                                        }
-                                    }
+                                    Image(icon.previewName).resizable()
                                     .frame(width: 56, height: 56)
                                     .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                                     .overlay(alignment: .bottomTrailing) {

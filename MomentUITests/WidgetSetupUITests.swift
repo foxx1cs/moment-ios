@@ -90,11 +90,21 @@ final class WidgetSetupUITests: XCTestCase {
         fields.lifetime = .keepAlways
         add(fields)
 
-        let style = home.descendants(matching: .any).matching(NSPredicate(
-            format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label IN %@",
-            "Widget style", "Стиль виджета", ["Classic", "Классика"]
+        // A small widget only exposes the currently visible configuration
+        // rows. Scroll inside the edit card, away from the Home Screen pager.
+        let style = home.buttons.matching(NSPredicate(
+            format: "label IN %@ OR label CONTAINS %@ OR label CONTAINS %@",
+            ["Classic", "Классика"], "Widget style: Classic", "Стиль виджета: Классика"
         )).firstMatch
+        let up = home.switches.matching(NSPredicate(
+            format: "label IN %@", ["Count up", "С момента"]
+        )).firstMatch
+        if !style.exists || !style.isHittable || !up.exists || !up.isHittable {
+            let start = date.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -116)))
+        }
         XCTAssertTrue(style.waitForExistence(timeout: 5), home.debugDescription)
+        XCTAssertTrue(up.waitForExistence(timeout: 5), home.debugDescription)
         style.tap()
         let orbit = home.descendants(matching: .any).matching(NSPredicate(
             format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Orbit", "Орбита"
@@ -106,5 +116,14 @@ final class WidgetSetupUITests: XCTestCase {
         add(styles)
         orbit.tap()
         XCTAssertTrue(date.waitForExistence(timeout: 5), home.debugDescription)
+        let chosen = home.buttons.matching(NSPredicate(
+            format: "label IN %@ OR label CONTAINS %@ OR label CONTAINS %@",
+            ["Orbit", "Орбита"], "Widget style: Orbit", "Стиль виджета: Орбита"
+        )).firstMatch
+        XCTAssertTrue(chosen.waitForExistence(timeout: 5), home.debugDescription)
+        let resultAfterSelection = XCTAttachment(screenshot: home.screenshot())
+        resultAfterSelection.name = "Orbit selected in widget settings"
+        resultAfterSelection.lifetime = .keepAlways
+        add(resultAfterSelection)
     }
 }

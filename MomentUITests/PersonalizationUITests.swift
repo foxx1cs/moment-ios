@@ -14,7 +14,7 @@ final class PersonalizationUITests: XCTestCase {
 
     @MainActor
     private func keep(_ app: XCUIApplication, _ name: String) {
-        let image = XCTAttachment(screenshot: app.screenshot())
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         image.name = name
         image.lifetime = .keepAlways
         add(image)
@@ -85,6 +85,14 @@ final class PersonalizationUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [landscape], timeout: 10), .completed)
         XCTAssertTrue(app.buttons["closeFocus"].isHittable)
         keep(app, "Cinema landscape")
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.52))
+        middle.tap()
+        let controlsHidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                                      object: app.buttons["closeFocus"])
+        XCTAssertEqual(XCTWaiter.wait(for: [controlsHidden], timeout: 7), .completed)
+        keep(app, "Cinema landscape without controls")
+        middle.tap()
+        XCTAssertTrue(app.buttons["closeFocus"].waitForExistence(timeout: 7))
         XCUIDevice.shared.orientation = .portrait
         tap(app.buttons["closeFocus"])
         tap(app.buttons["shareImage"])
@@ -150,6 +158,45 @@ final class PersonalizationUITests: XCTestCase {
         tap(themes.buttons.element(boundBy: 0))
         tap(app.buttons["closePreferences"])
         XCTAssertTrue(featured.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testAlternateIconCanBeSelectedAndRestored() {
+        let app = launch()
+        openMenuItem("openSettings", title: "Settings", in: app)
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for icon in ["Dusk", "AppIcon"] {
+            let item = app.buttons["icon-" + icon]
+            tap(item)
+            // The acknowledgement can belong to the application or SpringBoard.
+            for owner in [app, system] {
+                let alert = owner.alerts.firstMatch
+                if alert.waitForExistence(timeout: 3) {
+                    alert.buttons.firstMatch.tap()
+                    break
+                }
+            }
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: item)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed, "Icon " + icon)
+        }
+    }
+
+    @MainActor
+    func testLiveWidgetStylePreviews() {
+        let app = launch()
+        let guide = app.buttons["openWidgetGuide"]
+        reveal(guide, in: app)
+        tap(guide)
+        let styles = app.segmentedControls["widgetStylePreview"]
+        XCTAssertTrue(styles.waitForExistence(timeout: 10))
+        XCTAssertEqual(styles.buttons.count, 3)
+        keep(app, "Classic widget in guide")
+        for (index, name) in [(1, "Horizon"), (2, "Orbit")] {
+            let item = styles.buttons.element(boundBy: index)
+            tap(item)
+            XCTAssertTrue(item.isSelected)
+            keep(app, name + " widget in guide")
+        }
     }
 
     @MainActor
