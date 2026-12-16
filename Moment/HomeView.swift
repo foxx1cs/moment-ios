@@ -53,6 +53,7 @@ struct HomeView: View {
                         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 28))
                     } else {
                         emptyHero
+                        catalogBanner
                     }
                     if !store.events.isEmpty { eventsSection(now: referenceDate) }
                     widgetBanner
@@ -303,6 +304,33 @@ struct HomeView: View {
         .background(Palette.aqua.gradient, in: RoundedRectangle(cornerRadius: 30))
     }
 
+    private var catalogBanner: some View {
+        Button { sheet = .catalog } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 9) {
+                    Label("Каталог событий", systemImage: "square.grid.2x2")
+                        .font(.system(.headline, design: .rounded))
+                    Text("Игры, кино и праздники").font(.subheadline)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right").font(.body.bold())
+                    .frame(width: 38, height: 38).background(.black.opacity(0.35), in: Circle())
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 22).padding(.vertical, 30)
+            .background {
+                SceneBackdrop(scene: .sunset, intensity: 0.84)
+                    .overlay(LinearGradient(colors: [.black.opacity(0.58), .clear],
+                                            startPoint: .leading, endPoint: .trailing))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("browseCatalog")
+        .disabled(!store.isLoaded)
+    }
+
     private func eventsSection(now: Date) -> some View {
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let events = store.events.compactMap { event -> (event: CountdownEvent, date: Date)? in
@@ -527,7 +555,7 @@ private struct EventRow: View {
                 .tint(event.theme.accent)
                 .padding(.leading, 62)
                 .scaleEffect(y: 0.7)
-                .accessibilityLabel("Прогресс до события")
+                .accessibilityLabel(event.countsUp ? "Прогресс текущих суток" : "Прогресс до события")
         }
         .padding(15)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 22))

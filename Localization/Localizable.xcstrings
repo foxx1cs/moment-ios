@@ -3670,6 +3670,56 @@
           }
         }
       }
+    },
+    "Задайте дату или выберите событие.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a date or select an event."
+          }
+        }
+      }
+    },
+    "Нужна общая App Group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requires a shared App Group"
+          }
+        }
+      }
+    },
+    "Каталог событий": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event catalog"
+          }
+        }
+      }
+    },
+    "Игры, кино и праздники": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Games, movies and holidays"
+          }
+        }
+      }
+    },
+    "Прогресс текущих суток": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress through the current day"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

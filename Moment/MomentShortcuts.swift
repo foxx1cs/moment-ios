@@ -37,15 +37,20 @@ struct CreateMomentIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty && clean.count <= 60 else { throw ShortcutError.title }
-        guard date > .now else { throw ShortcutError.date }
-        let store = EventStore.shared
-        if !store.isLoaded { store.reload() }
-        let newEvent = CountdownEvent(title: clean, date: date)
-        guard store.save(newEvent) else { throw ShortcutError.write }
-        NotificationRouter.shared.pendingEventID = newEvent.id
+        let saved = try Self.create(title: name, date: date, store: .shared)
+        NotificationRouter.shared.pendingEventID = saved.id
         return .result(dialog: "Событие сохранено.")
+    }
+
+    @MainActor
+    static func create(title: String, date: Date, store: EventStore, now: Date = .now) throws -> CountdownEvent {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty && clean.count <= 60 else { throw ShortcutError.title }
+        guard date > now else { throw ShortcutError.date }
+        if !store.isLoaded { store.reload() }
+        let newEvent = CountdownEvent(title: clean, date: date, createdAt: now)
+        guard store.save(newEvent) else { throw ShortcutError.write }
+        return newEvent
     }
 }
 

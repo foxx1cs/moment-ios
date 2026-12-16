@@ -10,7 +10,7 @@ struct MomentWidgets: Widget {
                 .containerBackground(for: .widget) { WidgetBackdrop(entry: entry) }
         }
         .configurationDisplayName("Тот самый момент")
-        .description("Отсчёт до секунды. Название и дату можно задать прямо в настройках виджета, без синхронизации с приложением.")
+        .description("Задайте дату или выберите событие.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }

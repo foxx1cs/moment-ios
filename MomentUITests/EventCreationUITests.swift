@@ -12,6 +12,7 @@ final class EventCreationUITests: XCTestCase {
         let create = app.buttons["createEventButton"]
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         XCTAssertTrue(create.isEnabled)
+        XCTAssertTrue(app.buttons["browseCatalog"].exists)
         attachScreenshot(app, name: "First launch")
         create.tap()
 

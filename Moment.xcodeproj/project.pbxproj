@@ -251,6 +251,12 @@
 			"sourceTree" = "<group>";
 			"lastKnownFileType" = "sourcecode.swift";
 		};
+		FD11E2B59AB3FA4466180CAD = {
+			"isa" = "PBXFileReference";
+			"path" = "MomentTests/RenderingTests.swift";
+			"sourceTree" = "<group>";
+			"lastKnownFileType" = "sourcecode.swift";
+		};
 		6FD8D29ED12D49EE0E8BD460 = {
 			"isa" = "PBXFileReference";
 			"path" = "MomentTests/SyncSnapshotTests.swift";
@@ -430,6 +436,7 @@
 				28F41A205EF8396199C86DC1,
 				5F32C492792DF78FF2492C4A,
 				C9F189DFE9B5DC96F568D349,
+				FD11E2B59AB3FA4466180CAD,
 				6FD8D29ED12D49EE0E8BD460,
 				1A3E406727F2C8325BB28F24,
 			);
@@ -975,6 +982,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = C9F189DFE9B5DC96F568D349;
 		};
+		A95543687313073069394B65 = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = FD11E2B59AB3FA4466180CAD;
+		};
 		1AF2F707DDF9AFB2631E5566 = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = 6FD8D29ED12D49EE0E8BD460;
@@ -991,6 +1002,7 @@
 				90F7AE602176D03D3551C02E,
 				0C05D93B81AED1F34DDB7BA4,
 				77A1BABB8AAF1EE5FFA2852A,
+				A95543687313073069394B65,
 				1AF2F707DDF9AFB2631E5566,
 				60169145B2E956D9ECD2B9C6,
 			);

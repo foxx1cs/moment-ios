@@ -136,6 +136,7 @@ struct EventTextShare: Transferable {
     }
 
     func message(at now: Date) -> String {
+        guard !event.isPrivate else { return event.reminderTitle }
         let target = event.nextOccurrence(after: now)
         let remaining = event.displayTime(at: now)
         let date = target.formatted(.dateTime.day().month(.wide).year().hour().minute().second().timeZone())

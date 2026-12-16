@@ -41,7 +41,7 @@ enum WidgetSetupMode: String, AppEnum {
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Настройка виджета")
     static var caseDisplayRepresentations: [WidgetSetupMode: DisplayRepresentation] = [
         .manual: DisplayRepresentation(title: "Вручную", subtitle: "Название и дата прямо в виджете"),
-        .fromApp: DisplayRepresentation(title: "Из приложения", subtitle: "Нужен App Group в подписи приложения и виджета")
+        .fromApp: DisplayRepresentation(title: "Из приложения", subtitle: "Нужна общая App Group")
     ]
 }
 
@@ -88,8 +88,8 @@ struct CountdownConfiguration: WidgetConfigurationIntent {
                 \.$manualTitle
                 \.$targetDate
                 \.$seconds
-                \.$countsUp
                 \.$style
+                \.$countsUp
             }
         } otherwise: {
             Summary {

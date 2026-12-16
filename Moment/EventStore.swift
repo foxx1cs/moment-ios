@@ -13,6 +13,7 @@ final class EventStore: ObservableObject {
     @Published private(set) var hasPrivateAccess = false
     @Published private(set) var sessionID = UUID()
     private var authentication: LAContext?
+    private let authenticate: @MainActor (LAContext, String) async throws -> Bool
     let folderSync: FolderSync?
     private let localStoreProvider: () throws -> SharedStore
     private let sharedStoreProvider: () throws -> SharedStore
@@ -52,11 +53,15 @@ final class EventStore: ObservableObject {
          sharedStoreProvider: @escaping () throws -> SharedStore,
          folderSync: FolderSync? = nil,
          managesSystemServices: Bool = false,
+         authenticate: @escaping @MainActor (LAContext, String) async throws -> Bool = { context, reason in
+             try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+         },
          reloadWidgets: @escaping () -> Void = {
              WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.widgetKind)
          }) {
         self.folderSync = folderSync
         self.managesSystemServices = managesSystemServices
+        self.authenticate = authenticate
         self.localStoreProvider = localStoreProvider
         self.sharedStoreProvider = sharedStoreProvider
         self.reloadWidgets = reloadWidgets
@@ -105,7 +110,7 @@ final class EventStore: ObservableObject {
         authentication = context
         defer { if authentication === context { authentication = nil } }
         let reason = String(localized: "Открыть личные события в Moment")
-        let passed = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        let passed = try await authenticate(context, reason)
         guard passed, authentication === context else { throw CancellationError() }
         hasPrivateAccess = true
     }

@@ -245,4 +245,91 @@ final class Version16Tests: XCTestCase {
         XCTAssertTrue(later.allSatisfy { $0.kind == .celebration })
         XCTAssertTrue(later.contains { $0.id == "new-year-2029" })
     }
+
+    @MainActor
+    func testShortcutSavesPreciseDatesAndRejectsBadRequests() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let local = SharedStore(fileURL: file)
+        let store = EventStore(localStoreProvider: { local },
+                               sharedStoreProvider: { throw SharedStoreError.unavailableGroup },
+                               reloadWidgets: {})
+        let now = date(2026, 12, 31, 23, 58, 20)
+        let due = date(2027, 1, 1, 0, 0, 7)
+        for name in [" ", String(repeating: "m", count: 61)] {
+            XCTAssertThrowsError(try CreateMomentIntent.create(title: name, date: due, store: store, now: now))
+        }
+        XCTAssertThrowsError(try CreateMomentIntent.create(title: "Now", date: now, store: store, now: now))
+        XCTAssertTrue(store.events.isEmpty)
+        let created = try CreateMomentIntent.create(title: "  New Year  ", date: due, store: store, now: now)
+        XCTAssertEqual(created.title, "New Year")
+        XCTAssertEqual(created.date, due)
+        XCTAssertEqual(try local.read().events, [created])
+        XCTAssertEqual(NextMomentIntent.next(in: try local.read(), at: now), created)
+        XCTAssertEqual(created.remaining(at: now).totalSeconds, 107)
+    }
+
+    @MainActor
+    func testProtectedEventRequiresAuthenticationAndRelocksItsTrash() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let local = SharedStore(fileURL: directory.appendingPathComponent("local.json"))
+        let shared = SharedStore(fileURL: directory.appendingPathComponent("shared.json"))
+        var passes = false
+        let store = EventStore(localStoreProvider: { local }, sharedStoreProvider: { shared },
+                               authenticate: { _, _ in passes }, reloadWidgets: {})
+        var event = CountdownEvent(title: "Private", date: .now.addingTimeInterval(60))
+        XCTAssertTrue(store.save(event))
+        try store.prepareSync()
+        XCTAssertEqual(try shared.read().events.first?.title, event.title)
+        event.isPrivate = true
+        do {
+            try await store.unlock()
+            XCTFail("Denied authentication must keep the store locked")
+        } catch { XCTAssertFalse(store.hasPrivateAccess) }
+        XCTAssertFalse(store.save(event))
+        passes = true
+        try await store.unlock()
+        XCTAssertTrue(store.save(event))
+        XCTAssertTrue(try shared.read().events.isEmpty)
+        XCTAssertTrue(try XCTUnwrap(store.archive.syncHistory?[event.id.uuidString]).deleted)
+        XCTAssertEqual(store.events, [event])
+        let session = store.sessionID
+        store.lock()
+        XCTAssertNotEqual(store.sessionID, session)
+        XCTAssertTrue(store.events.isEmpty)
+        XCTAssertFalse(store.delete(event))
+        try await store.unlock()
+        XCTAssertTrue(store.delete(event))
+        XCTAssertEqual(store.deletedEvents.first?.event, event)
+        store.lock()
+        XCTAssertTrue(store.deletedEvents.isEmpty)
+        XCTAssertFalse(store.restore(event.id))
+        try await store.unlock()
+        XCTAssertTrue(store.restore(event.id))
+        XCTAssertEqual(store.events, [event])
+        XCTAssertTrue(try shared.read().events.isEmpty)
+        XCTAssertNoThrow(try SyncSnapshot(archive: store.archive))
+    }
+
+    @MainActor
+    func testLateAuthenticationResultCannotUnlockANewSession() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let local = SharedStore(fileURL: file)
+        var suspend: (() -> Void)?
+        let store = EventStore(localStoreProvider: { local },
+                               sharedStoreProvider: { throw SharedStoreError.unavailableGroup },
+                               authenticate: { _, _ in
+                                   suspend?()
+                                   return true
+                               }, reloadWidgets: {})
+        suspend = { [weak store] in store?.lock() }
+        do {
+            try await store.unlock()
+            XCTFail("The result of a cancelled authentication was accepted")
+        } catch is CancellationError {}
+        XCTAssertFalse(store.hasPrivateAccess)
+    }
 }

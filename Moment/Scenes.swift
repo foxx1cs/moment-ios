@@ -31,7 +31,7 @@ struct SceneBackdrop: View {
         .clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
 
-    private func canvas(at time: Double) -> some View {
+    func canvas(at time: Double) -> some View {
         Canvas(opaque: true) { context, size in
             guard size.width > 0, size.height > 0 else { return }
             let painter = ScenePainter(width: size.width, height: size.height, time: time, strength: intensity)

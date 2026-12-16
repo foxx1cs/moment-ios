@@ -55,15 +55,21 @@ struct EventImageShareSheet: View {
     @MainActor
     private func renderCard() {
         guard image == nil else { return }
+        image = Self.render(event, at: .now)
+        renderFailed = image == nil
+    }
+
+    @MainActor
+    static func render(_ event: CountdownEvent, at now: Date) -> UIImage? {
+        guard !event.isPrivate else { return nil }
         let renderer = ImageRenderer(
-            content: EventShareCard(event: event, now: .now)
+            content: EventShareCard(event: event, now: now)
                 .environment(\.colorScheme, .dark)
                 .frame(width: 360, height: 640)
         )
         renderer.scale = 3
         renderer.isOpaque = true
-        image = renderer.uiImage
-        renderFailed = image == nil
+        return renderer.uiImage
     }
 }
 

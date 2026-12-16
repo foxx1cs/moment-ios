@@ -130,26 +130,30 @@ private struct FlipTile: View {
     var body: some View {
         ZStack {
             if moving {
-                face(value)
-                    .keyframeAnimator(initialValue: 1.0, trigger: value) { content, progress in
-                        ZStack {
-                            content
-                            if let previous, progress < 1 {
-                                face(previous).mask(half(top: false))
-                                if progress < 0.5 {
-                                    face(previous).mask(half(top: true))
-                                        .rotation3DEffect(.degrees(-180 * progress), axis: (x: 1, y: 0, z: 0))
-                                } else {
-                                    face(value).mask(half(top: false))
-                                        .rotation3DEffect(.degrees(180 * (1 - progress)), axis: (x: 1, y: 0, z: 0))
-                                }
+                // Capture immutable faces before SwiftUI evaluates frames off
+                // the main actor. Never read @State from the animator callback.
+                let current = face(value)
+                let old = face(previous ?? value)
+                let oldTop = old.mask(half(top: true))
+                let oldBottom = old.mask(half(top: false))
+                let newBottom = current.mask(half(top: false))
+                current.keyframeAnimator(initialValue: 1.0, trigger: value) { content, progress in
+                    ZStack {
+                        content
+                        if progress < 1 {
+                            oldBottom
+                            if progress < 0.5 {
+                                oldTop.rotation3DEffect(.degrees(-180 * progress), axis: (x: 1, y: 0, z: 0))
+                            } else {
+                                newBottom.rotation3DEffect(.degrees(180 * (1 - progress)), axis: (x: 1, y: 0, z: 0))
                             }
                         }
-                    } keyframes: { _ in
-                        MoveKeyframe(0.0)
-                        LinearKeyframe(1.0, duration: 0.42)
                     }
-                    .onChange(of: value) { old, _ in previous = old }
+                } keyframes: { _ in
+                    MoveKeyframe(0.0)
+                    LinearKeyframe(1.0, duration: 0.42)
+                }
+                .onChange(of: value) { oldValue, _ in previous = oldValue }
             } else {
                 face(value)
             }
