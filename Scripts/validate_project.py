@@ -74,7 +74,8 @@ def main():
                         if item.get("lastKnownFileType") == "text.json.xcstrings"}
             check("Localization/Localizable.xcstrings" in catalogs, f"{name} must compile the UI catalog")
             if name == "Moment":
-                check("Localization/InfoPlist.xcstrings" in catalogs, "Missing calendar permission catalog")
+                check("Localization/InfoPlist.xcstrings" in catalogs, "Missing permission catalog")
+                check("Localization/AppShortcuts.xcstrings" in catalogs, "Missing Siri phrases")
         configs = objects[target["buildConfigurationList"]]["buildConfigurations"]
         for config_key in configs:
             config = objects[config_key]
@@ -83,6 +84,9 @@ def main():
             if name not in {"MomentTests", "MomentUITests"}:
                 settings = config["buildSettings"]
                 check(settings["CODE_SIGN_ENTITLEMENTS"] == "Config/Moment.entitlements", "Different group entitlements")
+                if name == "Moment":
+                    check(set(settings["ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES"]) ==
+                          {"Midnight", "Dusk", "Aurora"}, "Incorrect alternate icon build settings")
         if name == "Moment":
             copies = [obj for obj in phases if obj["isa"] == "PBXCopyFilesBuildPhase"]
             check(len(copies) == 1 and int(copies[0]["dstSubfolderSpec"]) == 13, "Extension not embedded")
@@ -106,10 +110,21 @@ def main():
         check(sorted(placeholder.findall(key)) == sorted(placeholder.findall(english)),
               f"Incompatible placeholders in translation of {key!r}")
     permission = json.loads((ROOT / "Localization/InfoPlist.xcstrings").read_text())
-    descriptions = permission["strings"]["NSCalendarsFullAccessUsageDescription"]["localizations"]
-    for language in ["en", "ru"]:
-        check(descriptions[language]["stringUnit"]["value"], f"Missing calendar usage text in {language}")
-    print(f"PASS {len(catalog['strings'])} UI catalog entries and localized permission text")
+    for key in ["NSCalendarsFullAccessUsageDescription", "NSFaceIDUsageDescription"]:
+        descriptions = permission["strings"][key]["localizations"]
+        for language in ["en", "ru"]:
+            check(descriptions[language]["stringUnit"]["value"], f"Missing {key} in {language}")
+    siri = json.loads((ROOT / "Localization/AppShortcuts.xcstrings").read_text())["strings"]
+    token = "$" + "{applicationName}"
+    shortcuts = (ROOT / "Moment/MomentShortcuts.swift").read_text()
+    expected = {value.replace(r"\(.applicationName)", token)
+                for value in re.findall(r'phrases:\s*\["([^"]+)"\]', shortcuts)}
+    check(len(expected) == 3 and expected == set(siri), "App Shortcuts phrases and catalog must match")
+    for item in siri.values():
+        for language in ["ru", "en"]:
+            phrase = item["localizations"][language]["stringUnit"]["value"]
+            check(phrase.count(token) == 1, f"Missing app name in Siri phrase in {language}")
+    print(f"PASS {len(catalog['strings'])} UI strings, localized calendar/Face ID permissions and Siri phrases")
 
     app_info = plist("Config/Moment-Info.plist")
     widget_info = plist("Config/Widgets-Info.plist")
@@ -121,7 +136,14 @@ def main():
     check("MOMENT_APP_GROUP = group.$(MOMENT_BUNDLE_PREFIX)" in config_text, "Wrong group prefix")
     check(widget_info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension", "Wrong extension type")
     check("moment" in app_info["CFBundleURLTypes"][0]["CFBundleURLSchemes"], "Missing deep link scheme")
-    check(plist("Moment/PrivacyInfo.xcprivacy")["NSPrivacyTracking"] is False, "Unexpected tracking declaration")
+    check(app_info["NSFaceIDUsageDescription"], "Missing Face ID usage description")
+    for mode in ["Portrait", "LandscapeLeft", "LandscapeRight"]:
+        check("UIInterfaceOrientation" + mode in app_info["UISupportedInterfaceOrientations"], "Missing " + mode)
+    privacy = plist("Moment/PrivacyInfo.xcprivacy")
+    check(privacy["NSPrivacyTracking"] is False, "Unexpected tracking declaration")
+    check(any(item["NSPrivacyAccessedAPIType"] == "NSPrivacyAccessedAPICategoryUserDefaults"
+              and "CA92.1" in item["NSPrivacyAccessedAPITypeReasons"]
+              for item in privacy["NSPrivacyAccessedAPITypes"]), "Missing UserDefaults privacy declaration")
     print("PASS Info.plist, deep links, privacy manifest and shared App Group")
 
     scheme = ET.parse(project_dir / "xcshareddata/xcschemes/Moment.xcscheme").getroot()
@@ -130,7 +152,10 @@ def main():
     check({ref.get("BlueprintName") for ref in scheme.findall("TestAction/Testables/TestableReference/BuildableReference")}
           == {"MomentTests", "MomentUITests"},
           "Wrong test scheme")
-    for catalog in (ROOT / "Moment/Assets.xcassets").rglob("Contents.json"):
+    assets = ROOT / "Moment/Assets.xcassets"
+    check({icon.stem for icon in assets.glob("*.appiconset")} ==
+          {"AppIcon", "Midnight", "Dusk", "Aurora"}, "Missing launcher icon")
+    for catalog in assets.rglob("Contents.json"):
         content = json.loads(catalog.read_text())
         for entry in content.get("images", []):
             if "filename" in entry:
@@ -141,7 +166,7 @@ def main():
                 check(int.from_bytes(data[16:20], "big") == 1024, "Incorrect icon width")
                 check(int.from_bytes(data[20:24], "big") == 1024, "Incorrect icon height")
                 check(data[25] == 2, "Icon must be opaque RGB")
-    print("PASS shared scheme and opaque 1024px app icon")
+    print("PASS shared scheme and four opaque 1024px app icons")
 
     try:
         from tree_sitter import Language, Parser
@@ -150,7 +175,7 @@ def main():
         print("SKIP Swift syntax parse (optional tree-sitter packages not installed)")
     else:
         parser = Parser(Language(tree_sitter_swift.language()))
-        files = sorted(ROOT.rglob("*.swift"))
+        files = sorted(file for folder in [*targets, "Shared"] for file in (ROOT / folder).glob("*.swift"))
         for path in files:
             tree = parser.parse(path.read_bytes())
             def walk(node):

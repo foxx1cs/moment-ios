@@ -123,6 +123,8 @@ jobs:
         with:
           name: Moment-unsigned-IPA
           path: dist/unsigned
+      - name: Validate downloaded IPA
+        run: python3 Scripts/validate_ipa.py dist/unsigned/Moment-unsigned.ipa
       - name: Assemble release files
         run: |
           python3 - <<'PYTHON'
@@ -134,7 +136,7 @@ jobs:
           PYTHON
           python3 - <<'PYTHON'
           from pathlib import Path
-          import hashlib, re, subprocess, zipfile
+          import hashlib, os, re, subprocess, zipfile
           config = Path("Config/Shared.xcconfig").read_text()
           version = re.search(r"^MARKETING_VERSION = (.+)$", config, re.M).group(1).strip()
           ipa_name = f"Moment-{version}.ipa"
@@ -145,11 +147,16 @@ jobs:
           for filename in files:
               path = Path(filename)
               source = path.read_text()
+              run_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+              source = source.replace("Release run: pending", f"Release run: {run_url}")
+              source = source.replace("Commit: pending", f"Commit: {os.environ['GITHUB_SHA']}")
               source = re.sub(r"SHA-256 IPA: `[^`]+`", f"SHA-256 IPA: `{digest}`", source)
               source = re.sub(r"SHA-256: (?:[0-9a-f]{64}|pending)", f"SHA-256: {digest}", source)
               source = re.sub(r"Output: (Moment-[^,]+, )(?:\d+|pending) bytes", rf"Output: \g<1>{size} bytes", source)
               source = re.sub(r"(Moment-[^,]+, )(?:\d+|pending) bytes", rf"\g<1>{size} bytes", source)
               path.write_text(source)
+          if digest not in Path("VALIDATION.txt").read_text() or digest not in notes_path.read_text():
+              raise SystemExit("Missing IPA checksum in release documentation")
           tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
           with zipfile.ZipFile("dist/Moment-iOS.zip", "w", zipfile.ZIP_DEFLATED) as archive:
               for name in filter(None, tracked):
@@ -164,16 +171,8 @@ jobs:
           tag="v${version}"
           title="Moment ${version}"
           notes="Config/Moment-${version}-release-notes.md"
-          if gh release view "$tag" --repo foxx1cs/moment-ios >/dev/null 2>&1; then
-            gh release edit "$tag" --repo foxx1cs/moment-ios --title "$title" --notes-file "$notes"
-          else
-            gh release create "$tag" --repo foxx1cs/moment-ios --target "$GITHUB_SHA" --title "$title" --notes-file "$notes"
-          fi
-          for name in "Moment-${version}.ipa" Moment-iOS.zip "VALIDATION-${version}.txt"; do
-            asset_id=$(gh api "repos/foxx1cs/moment-ios/releases/tags/${tag}" --jq ".assets[] | select(.name == \"${name}\") | .id" || true)
-            if [ -n "$asset_id" ]; then
-              gh api --method DELETE "repos/foxx1cs/moment-ios/releases/assets/$asset_id"
-            fi
-          done
-          gh release upload "$tag" --repo foxx1cs/moment-ios \
+          # gh stages the attachments on a draft, then publishes them together.
+          # Reusing a version must never discard files from an existing release.
+          gh release create "$tag" --repo foxx1cs/moment-ios --target "$GITHUB_SHA" \
+            --title "$title" --notes-file "$notes" \
             "dist/Moment-${version}.ipa" dist/Moment-iOS.zip "dist/VALIDATION-${version}.txt"
