@@ -110,7 +110,7 @@ struct CatalogView: View {
             .navigationTitle("Каталог")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Поиск по каталогу")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() }.accessibilityIdentifier("closeCatalog") } }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in date = .now }
             .alert("Не удалось сохранить", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("Понятно") {}

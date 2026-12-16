@@ -29,6 +29,7 @@ struct EventImageShareSheet: View {
                             .foregroundStyle(Palette.background)
                     }
                     .padding(.horizontal, 22)
+                    .accessibilityIdentifier("shareRenderedImage")
                 } else if renderFailed {
                     ContentUnavailableView("Не удалось создать карточку", systemImage: "photo.badge.exclamationmark")
                 } else {

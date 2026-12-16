@@ -95,6 +95,7 @@ struct CelebrationLayer: View {
                 .background(Palette.aqua, in: RoundedRectangle(cornerRadius: 24))
                 .shadow(color: .black.opacity(0.18), radius: 14, y: 8)
                 .padding(.top, 68).padding(.horizontal)
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("celebrationBanner")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

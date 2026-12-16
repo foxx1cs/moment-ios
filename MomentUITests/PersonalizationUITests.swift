@@ -1,0 +1,178 @@
+import XCTest
+import UIKit
+
+final class PersonalizationUITests: XCTestCase {
+    @MainActor
+    private func launch(_ flags: [String] = []) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing-no-app-group", "--ui-testing-reset", "-AppleLanguages", "(en)",
+                               "-AppleLocale", "en_US"] + flags
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    @MainActor
+    private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "Missing \(element)", file: file, line: line)
+        XCTAssertTrue(element.isEnabled, "Disabled \(element)", file: file, line: line)
+        element.tap()
+    }
+
+    @MainActor
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<4 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
+    }
+
+    @MainActor
+    private func openMenuItem(_ identifier: String, title: String, in app: XCUIApplication) {
+        tap(app.buttons["moreButton"])
+        let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title))
+        tap(item.firstMatch)
+    }
+
+    @MainActor
+    func testSuggestionFlipCinemaLandscapeAndSharePreview() {
+        let app = launch()
+        tap(app.buttons["createEventButton"])
+        let field = app.textFields["eventTitleField"]
+        tap(field)
+        field.typeText("Trip in 2 hours")
+        let guess = app.buttons["useSmartDate"]
+        XCTAssertTrue(guess.waitForExistence(timeout: 5))
+        keep(app, "Smart date confirmation")
+        tap(guess)
+        XCTAssertEqual(field.value as? String, "Trip")
+        let design = app.buttons["editAppearance"]
+        reveal(design, in: app)
+        tap(design)
+        tap(app.buttons["clock-flip"])
+        XCTAssertTrue(app.buttons["clock-flip"].isSelected)
+        keep(app, "Appearance editor with flip timer")
+        let sky = app.buttons["scene-aurora"]
+        reveal(sky, in: app)
+        tap(sky)
+        XCTAssertTrue(sky.isSelected)
+        keep(app, "Scene picker")
+        tap(app.navigationBars.buttons.firstMatch)
+        tap(app.buttons["saveEventButton"])
+        let featured = app.buttons["featuredEvent"]
+        XCTAssertTrue(featured.waitForExistence(timeout: 10))
+        XCTAssertEqual(featured.label, "Trip")
+        keep(app, "Aurora event with flip timer")
+        tap(featured)
+        tap(app.buttons["openFocus"])
+        let cinema = app.buttons["cinematicMode"]
+        tap(cinema)
+        XCTAssertTrue(cinema.isSelected)
+        keep(app, "Cinema portrait")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let landscape = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            app.frame.width > app.frame.height
+        }, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [landscape], timeout: 10), .completed)
+        XCTAssertTrue(app.buttons["closeFocus"].isHittable)
+        keep(app, "Cinema landscape")
+        XCUIDevice.shared.orientation = .portrait
+        tap(app.buttons["closeFocus"])
+        tap(app.buttons["shareImage"])
+        XCTAssertTrue(app.buttons["shareRenderedImage"].waitForExistence(timeout: 10))
+        keep(app, "Preview of share card")
+    }
+
+    @MainActor
+    func testCatalogOneTapAddThenTrashAndRestore() throws {
+        let app = launch()
+        tap(app.buttons["openCatalog"])
+        let add = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'catalog-'")).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        keep(app, "Upcoming events catalog")
+        let name = try XCTUnwrap(add.value as? String)
+        tap(add)
+        tap(app.buttons["closeCatalog"])
+        let featured = app.buttons["featuredEvent"]
+        XCTAssertTrue(featured.waitForExistence(timeout: 10))
+        XCTAssertEqual(featured.label, name)
+        tap(featured)
+        let delete = app.buttons["deleteEvent"]
+        reveal(delete, in: app)
+        tap(delete)
+        tap(app.buttons.matching(NSPredicate(format: "identifier == 'confirmDelete' OR label == 'Delete'")).firstMatch)
+        XCTAssertTrue(app.buttons["createEventButton"].waitForExistence(timeout: 10))
+        openMenuItem("openTrash", title: "Trash", in: app)
+        XCTAssertTrue(app.buttons["restoreEvent"].waitForExistence(timeout: 10))
+        keep(app, "Restore a deleted event")
+        tap(app.buttons["restoreEvent"])
+        tap(app.buttons["closeTrash"])
+        XCTAssertTrue(featured.waitForExistence(timeout: 10))
+        XCTAssertEqual(featured.label, name)
+    }
+
+    @MainActor
+    func testElapsedEventAndAppearanceSettings() {
+        let app = launch()
+        tap(app.buttons["addEventButton"])
+        let field = app.textFields["eventTitleField"]
+        tap(field)
+        field.typeText("Anniversary yesterday at 11:10:07")
+        tap(app.buttons["useSmartDate"])
+        XCTAssertEqual(field.value as? String, "Anniversary")
+        XCTAssertEqual(app.buttons["editSeconds"].value as? String, "07")
+        tap(app.buttons["saveEventButton"])
+        let featured = app.buttons["featuredEvent"]
+        XCTAssertTrue(featured.waitForExistence(timeout: 10))
+        XCTAssertEqual(featured.label, "Anniversary")
+        keep(app, "Time since anniversary")
+        openMenuItem("openSettings", title: "Settings", in: app)
+        let themes = app.segmentedControls["appearancePicker"]
+        XCTAssertTrue(themes.waitForExistence(timeout: 10))
+        tap(themes.buttons.element(boundBy: 2))
+        XCTAssertTrue(themes.buttons.element(boundBy: 2).isSelected)
+        for icon in ["AppIcon", "Midnight", "Dusk", "Aurora"] {
+            XCTAssertTrue(app.buttons["icon-" + icon].exists)
+        }
+        keep(app, "Dark appearance and icon previews")
+        tap(themes.buttons.element(boundBy: 1))
+        XCTAssertTrue(themes.buttons.element(boundBy: 1).isSelected)
+        keep(app, "Light appearance and icon previews")
+        tap(themes.buttons.element(boundBy: 0))
+        tap(app.buttons["closePreferences"])
+        XCTAssertTrue(featured.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testPrivateDataHiddenAfterColdLaunch() {
+        let app = launch(["--ui-testing-locked"])
+        XCTAssertTrue(app.buttons.matching(identifier: "privacyLock").firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["featuredEvent"].exists)
+        XCTAssertFalse(app.debugDescription.contains("Hidden title"))
+        XCTAssertFalse(app.debugDescription.contains("Sensitive note"))
+        keep(app, "Private collection locked")
+    }
+
+    @MainActor
+    func testRingCountdownReachesForegroundCelebration() {
+        let app = launch(["--ui-testing-finish"])
+        let featured = app.buttons["featuredEvent"]
+        XCTAssertTrue(featured.waitForExistence(timeout: 10))
+        XCTAssertEqual(featured.label, "Launch day")
+        keep(app, "Ring countdown")
+        let banner = app.descendants(matching: .any).matching(identifier: "celebrationBanner").firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 20))
+        keep(app, "Foreground completion")
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: banner)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed)
+    }
+}

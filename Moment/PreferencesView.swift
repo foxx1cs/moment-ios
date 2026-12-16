@@ -122,7 +122,7 @@ struct PreferencesView: View {
             }
             .navigationTitle("Настройки")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() }.accessibilityIdentifier("closePreferences") } }
         }
         .momentScheme()
     }
@@ -212,7 +212,7 @@ struct TrashView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     if store.hasPrivateEvents { PrivateAccessButton() }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() }.accessibilityIdentifier("closeTrash") }
             }
             .confirmationDialog("Удалить навсегда?", isPresented: Binding(
                 get: { confirm != nil }, set: { if !$0 { confirm = nil } }

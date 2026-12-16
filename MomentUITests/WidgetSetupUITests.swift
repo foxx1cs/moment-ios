@@ -89,5 +89,22 @@ final class WidgetSetupUITests: XCTestCase {
         fields.name = "Native widget manual configuration"
         fields.lifetime = .keepAlways
         add(fields)
+
+        let style = home.descendants(matching: .any).matching(NSPredicate(
+            format: "label BEGINSWITH %@ OR label BEGINSWITH %@ OR label IN %@",
+            "Widget style", "Стиль виджета", ["Classic", "Классика"]
+        )).firstMatch
+        XCTAssertTrue(style.waitForExistence(timeout: 5), home.debugDescription)
+        style.tap()
+        let orbit = home.descendants(matching: .any).matching(NSPredicate(
+            format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Orbit", "Орбита"
+        )).firstMatch
+        XCTAssertTrue(orbit.waitForExistence(timeout: 5), home.debugDescription)
+        let styles = XCTAttachment(screenshot: home.screenshot())
+        styles.name = "Native widget style picker"
+        styles.lifetime = .keepAlways
+        add(styles)
+        orbit.tap()
+        XCTAssertTrue(date.waitForExistence(timeout: 5), home.debugDescription)
     }
 }

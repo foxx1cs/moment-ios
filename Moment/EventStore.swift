@@ -23,11 +23,20 @@ final class EventStore: ObservableObject {
     convenience init() {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--ui-testing-no-app-group") {
-            var shouldReset = ProcessInfo.processInfo.arguments.contains("--ui-testing-reset")
+            let arguments = ProcessInfo.processInfo.arguments
+            var shouldReset = arguments.contains("--ui-testing-reset")
             self.init(localStoreProvider: {
                 let local = try SharedStore.local(fileName: "ui-tests-events.json")
                 if shouldReset {
-                    try local.write(EventArchive())
+                    var fixture = EventArchive()
+                    if arguments.contains("--ui-testing-finish") {
+                        fixture.events = [CountdownEvent(title: "Launch day", date: .now.addingTimeInterval(12),
+                                                        appearance: CardAppearance(clock: .ring, scene: .stars))]
+                    } else if arguments.contains("--ui-testing-locked") {
+                        fixture.events = [CountdownEvent(title: "Hidden title", date: .now,
+                                                        note: "Sensitive note", isPrivate: true)]
+                    }
+                    try local.write(fixture)
                     shouldReset = false
                 }
                 return local
