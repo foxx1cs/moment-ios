@@ -28,11 +28,25 @@ final class PersonalizationUITests: XCTestCase {
     }
 
     @MainActor
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<4 {
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication,
+                        file: StaticString = #filePath, line: UInt = #line) {
+        // Form rows are recycled. A full-screen flick can jump over the target
+        // while the keyboard or a navigation transition is still settling.
+        if element.waitForExistence(timeout: 2), element.isHittable { return }
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.72))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.47))
+        for _ in 0..<7 {
             if element.exists && element.isHittable { return }
-            app.swipeUp()
+            start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
         }
+        XCTAssertTrue(element.exists && element.isHittable, "Could not scroll to \(element)", file: file, line: line)
+    }
+
+    @MainActor
+    private func waitForKeyboardDismissal(_ app: XCUIApplication) {
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                               object: app.keyboards.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 10), .completed)
     }
 
     @MainActor
@@ -54,6 +68,7 @@ final class PersonalizationUITests: XCTestCase {
         keep(app, "Smart date confirmation")
         tap(guess)
         XCTAssertEqual(field.value as? String, "Trip")
+        waitForKeyboardDismissal(app)
         let design = app.buttons["editAppearance"]
         reveal(design, in: app)
         tap(design)
@@ -189,6 +204,8 @@ final class PersonalizationUITests: XCTestCase {
         tap(title)
         title.typeText("Weekend in 10 days")
         tap(app.buttons["useSmartDate"])
+        XCTAssertEqual(title.value as? String, "Weekend")
+        waitForKeyboardDismissal(app)
         let appearance = app.buttons["editAppearance"]
         reveal(appearance, in: app)
         tap(appearance)
