@@ -30,14 +30,12 @@ final class PersonalizationUITests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication,
                         file: StaticString = #filePath, line: UInt = #line) {
-        // Form rows are recycled. A full-screen flick can jump over the target
-        // while the keyboard or a navigation transition is still settling.
+        // A simulated press-and-drag can activate the button under the
+        // finger. Use UIKit's scrolling gesture and check each visible page.
         if element.waitForExistence(timeout: 2), element.isHittable { return }
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.72))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.47))
-        for _ in 0..<7 {
+        for _ in 0..<4 {
+            app.swipeUp()
             if element.exists && element.isHittable { return }
-            start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
         }
         XCTAssertTrue(element.exists && element.isHittable, "Could not scroll to \(element)", file: file, line: line)
     }
@@ -69,9 +67,7 @@ final class PersonalizationUITests: XCTestCase {
         tap(guess)
         XCTAssertEqual(field.value as? String, "Trip")
         waitForKeyboardDismissal(app)
-        let design = app.buttons["editAppearance"]
-        reveal(design, in: app)
-        tap(design)
+        tap(app.buttons["editAppearance"])
         tap(app.buttons["clock-flip"])
         XCTAssertTrue(app.buttons["clock-flip"].isSelected)
         keep(app, "Appearance editor with flip timer")
@@ -207,7 +203,6 @@ final class PersonalizationUITests: XCTestCase {
         XCTAssertEqual(title.value as? String, "Weekend")
         waitForKeyboardDismissal(app)
         let appearance = app.buttons["editAppearance"]
-        reveal(appearance, in: app)
         tap(appearance)
         let serif = app.buttons["font-serif"]
         reveal(serif, in: app)
