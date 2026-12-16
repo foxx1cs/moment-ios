@@ -12,10 +12,14 @@ Release run: pending
 
 Install with Sideloadly. Use the same Apple ID and bundle identifier when updating. Keep MomentWidgets enabled. The manual timer works without App Groups. Selecting in-app events requires a shared App Group entitlement.
 
-Simulator coverage
+Simulator verification
+Result: 73 passed, 0 failed on an iPhone 16 Pro simulator, iOS 18.6, Apple Silicon, Xcode 16.4
+Tested code: fbd7af368f89eef033c574d3f0926e404401de8a
+Run: https://github.com/foxx1cs/moment-ios/actions/runs/49762377597
+Only the release documentation changed after this test run.
 - 62 unit and rendering tests. These cover previous archives, second precision, time zones, recurrence, the date parser, privacy, reminders, Siri actions, trash, folder exchange, live scene frames and share card rendering.
 - 11 UI tests. These exercise event creation, Russian-language city search, a saved custom group, all three widget previews, alternate icon switching, themes, an elapsed event, locked data, a completion banner, landscape controls and SpringBoard's widget mode and style menus.
-- iPhone 16 Pro simulator on Apple Silicon. The test job runs with the manual widget configuration available and without requiring an App Group.
+- The UI tests ran with manual widget configuration available and without an App Group.
 
 Validation
 - Regenerate the Xcode project and validate its targets, resources, Swift syntax, four icons, three Siri phrases and Russian and English permission strings.

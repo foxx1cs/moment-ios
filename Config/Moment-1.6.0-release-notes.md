@@ -28,4 +28,6 @@ Install the **unsigned Moment-1.6.0.ipa** with Sideloadly. Keep the same Apple I
 
 Private events use Face ID, Touch ID or your device passcode. They stay out of widgets, Live Activities, Siri responses, exports and folder sync. Trash stays on this device. Previously shared copies may remain elsewhere.
 
+[73/73 tests passed · iPhone 16 Pro simulator · iOS 18.6](https://github.com/foxx1cs/moment-ios/actions/runs/49762377597)
+
 SHA-256 IPA: `pending`
