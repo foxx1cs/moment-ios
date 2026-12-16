@@ -37,24 +37,27 @@ struct EventDetail: View {
                                     .background(event.theme.color, in: RoundedRectangle(cornerRadius: 16))
                             }
                             .accessibilityIdentifier("openFocus")
-                            ShareLink(item: EventTextShare(event: event), preview: SharePreview(event.title)) {
-                                Label("Поделиться отсчётом", systemImage: "square.and.arrow.up")
-                                    .frame(maxWidth: .infinity).padding(16)
-                                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
-                            }
-                            Button { showShareCard = true } label: {
-                                Label("Создать карточку для публикации", systemImage: "photo")
-                                    .frame(maxWidth: .infinity).padding(16)
-                                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                            if !event.isPrivate {
+                                ShareLink(item: EventTextShare(event: event), preview: SharePreview(event.title)) {
+                                    Label("Поделиться отсчётом", systemImage: "square.and.arrow.up")
+                                        .frame(maxWidth: .infinity).padding(16)
+                                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                                }
+                                Button { showShareCard = true } label: {
+                                    Label("Создать карточку для публикации", systemImage: "photo")
+                                        .frame(maxWidth: .infinity).padding(16)
+                                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                                }
+                                .accessibilityIdentifier("shareImage")
                             }
                             Button { duplicateSource = event } label: {
                                 Label("Создать копию события", systemImage: "plus.square.on.square")
                                     .frame(maxWidth: .infinity).padding(16)
                                     .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
                             }
-                            LiveActivityControl(event: event)
+                            if event.canStartLiveActivity { LiveActivityControl(event: event) }
                             let pinned = store.archive.pinnedID == event.id
-                            if pinned || event.nextOccurrence(after: .now) > .now {
+                            if pinned || event.countsUp || event.nextOccurrence(after: .now) > .now {
                                 Button { store.togglePin(event) } label: {
                                     Label(pinned ? "Открепить" : "Сделать главным",
                                           systemImage: pinned ? "pin.slash" : "pin")
@@ -65,29 +68,39 @@ struct EventDetail: View {
                                 Text("Без закрепления на главном экране показывается ближайшее событие.")
                                     .font(.footnote).foregroundStyle(Palette.muted)
                             }
-                            Button { showGuide = true } label: {
-                                Label("Добавить виджет", systemImage: "lock.rectangle")
-                                    .frame(maxWidth: .infinity).padding(16)
-                                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                            if !event.isPrivate {
+                                Button { showGuide = true } label: {
+                                    Label("Добавить виджет", systemImage: "lock.rectangle")
+                                        .frame(maxWidth: .infinity).padding(16)
+                                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                                }
                             }
                             Button("Удалить событие", role: .destructive) { confirmDelete = true }
                                 .padding(.top, 16)
+                                .accessibilityIdentifier("deleteEvent")
                         }
                     }
                     .padding(22)
                     .frame(maxWidth: 640)
                     .frame(maxWidth: .infinity)
+                } else if store.archive.events.contains(where: { $0.id == eventID && $0.isPrivate }) {
+                    VStack(spacing: 12) {
+                        PrivateAccessButton()
+                        Text("Личные события скрыты").font(.headline)
+                        Text("Нажмите на замок, чтобы открыть их.").font(.footnote)
+                    }.padding(24)
                 } else {
                     ContentUnavailableView("Событие удалено", systemImage: "calendar.badge.minus")
                 }
             }
             .background(Palette.background)
+            .overlay { CelebrationLayer(eventID: eventID) }
             .navigationTitle("Ваш момент")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() }.accessibilityIdentifier("closeDetails") }
                 ToolbarItem(placement: .primaryAction) {
-                    if let event { Button("Изменить") { editingEvent = event } }
+                    if let event { Button("Изменить") { editingEvent = event }.accessibilityIdentifier("editEvent") }
                 }
             }
             .fullScreenCover(isPresented: $showFocus) { CountdownFocus(eventID: eventID) }
@@ -95,11 +108,12 @@ struct EventDetail: View {
             .sheet(isPresented: $showGuide) { WidgetGuide() }
             .sheet(isPresented: $showShareCard) { if let event { EventImageShareSheet(event: event) } }
             .sheet(item: $duplicateSource) { EventEditor(event: $0, duplicate: true) }
-            .confirmationDialog(store.folderSync?.folder == nil ? "Удалить событие? Оно исчезнет и из виджета." : "Удалить событие на всех синхронизированных устройствах?",
+            .confirmationDialog(store.folderSync?.folder == nil || event?.isPrivate == true ? "Переместить событие в корзину на 30 дней?" : "Удалить событие на всех синхронизированных устройствах? Восстановить его можно в течение 30 дней.",
                                 isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Удалить", role: .destructive) {
                     if let event, store.delete(event) { dismiss() }
                 }
+                .accessibilityIdentifier("confirmDelete")
                 Button("Отмена", role: .cancel) {}
             }
             .alert("Не удалось сохранить", isPresented: Binding(
@@ -123,8 +137,13 @@ struct EventTextShare: Transferable {
 
     func message(at now: Date) -> String {
         let target = event.nextOccurrence(after: now)
-        let remaining = CountdownComponents(deadline: target, now: now)
+        let remaining = event.displayTime(at: now)
         let date = target.formatted(.dateTime.day().month(.wide).year().hour().minute().second().timeZone())
+        if event.countsUp {
+            let time = Duration.seconds(remaining.totalSeconds)
+            let units = time.formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .wide))
+            return "\(event.title)\n\(String(localized: "Прошло: \(units)"))\n\(date)"
+        }
         if remaining.isFinished {
             return "\(String(localized: "Момент уже наступил:")) \(event.title)\n\(String(localized: "Дата:")) \(date)"
         }

@@ -3550,6 +3550,126 @@
           }
         }
       }
+    },
+    "Выберите стиль виджета": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a widget style"
+          }
+        }
+      }
+    },
+    "Горизонт": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon"
+          }
+        }
+      }
+    },
+    "Для главного экрана доступны «Классика», «Горизонт» и «Орбита». В ручном режиме включите «С момента», чтобы считать время после указанной даты.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Classic, Horizon or Orbit for your Home Screen. In Manual mode, turn on Count Up to show the time elapsed since the selected date."
+          }
+        }
+      }
+    },
+    "Кинематографический режим": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinema mode"
+          }
+        }
+      }
+    },
+    "ОСТАЛОСЬ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TIME LEFT"
+          }
+        }
+      }
+    },
+    "Орбита": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbit"
+          }
+        }
+      }
+    },
+    "ПРОШЛО": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ELAPSED"
+          }
+        }
+      }
+    },
+    "Переместить событие в корзину на 30 дней?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move this event to Recently Deleted for 30 days?"
+          }
+        }
+      }
+    },
+    "Показать или скрыть кнопки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or hide controls"
+          }
+        }
+      }
+    },
+    "Прошло: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elapsed: %@"
+          }
+        }
+      }
+    },
+    "Стиль виджета": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget style"
+          }
+        }
+      }
+    },
+    "Удалить событие на всех синхронизированных устройствах? Восстановить его можно в течение 30 дней.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this event on all synced devices? You can restore it within 30 days."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

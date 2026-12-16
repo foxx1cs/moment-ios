@@ -251,6 +251,12 @@
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
+  "1A3E406727F2C8325BB28F24": {
+    "isa": "PBXFileReference",
+    "path": "MomentTests/Version16Tests.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
   "4C7D3B78282A2A11AA22B631": {
     "isa": "PBXFileReference",
     "path": "MomentUITests/EventCreationUITests.swift",
@@ -412,7 +418,8 @@
       "28F41A205EF8396199C86DC1",
       "5F32C492792DF78FF2492C4A",
       "C9F189DFE9B5DC96F568D349",
-      "6FD8D29ED12D49EE0E8BD460"
+      "6FD8D29ED12D49EE0E8BD460",
+      "1A3E406727F2C8325BB28F24"
     ],
     "sourceTree": "<group>",
     "name": "MomentTests"
@@ -954,6 +961,10 @@
     "isa": "PBXBuildFile",
     "fileRef": "6FD8D29ED12D49EE0E8BD460"
   },
+  "60169145B2E956D9ECD2B9C6": {
+    "isa": "PBXBuildFile",
+    "fileRef": "1A3E406727F2C8325BB28F24"
+  },
   "CA2BF3E1BA6BE8C90F717535": {
     "isa": "PBXSourcesBuildPhase",
     "buildActionMask": 2147483647,
@@ -962,7 +973,8 @@
       "90F7AE602176D03D3551C02E",
       "0C05D93B81AED1F34DDB7BA4",
       "77A1BABB8AAF1EE5FFA2852A",
-      "1AF2F707DDF9AFB2631E5566"
+      "1AF2F707DDF9AFB2631E5566",
+      "60169145B2E956D9ECD2B9C6"
     ],
     "runOnlyForDeploymentPostprocessing": 0
   },

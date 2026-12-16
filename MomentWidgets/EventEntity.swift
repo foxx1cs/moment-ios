@@ -18,13 +18,13 @@ struct CountdownEventEntity: AppEntity {
 
 struct CountdownEventQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [CountdownEventEntity] {
-        let events = (try? SharedStore.live().read().events) ?? []
+        let events = (try? SharedStore.live().read().publicArchive.events) ?? []
         return events
             .filter { identifiers.contains($0.id.uuidString) }.map(CountdownEventEntity.init)
     }
 
     func suggestedEntities() async throws -> [CountdownEventEntity] {
-        let events = (try? SharedStore.live().read().events) ?? []
+        let events = (try? SharedStore.live().read().publicArchive.events) ?? []
         let now = Date.now
         return events.sorted {
             let left = $0.nextOccurrence(after: now)
@@ -45,6 +45,17 @@ enum WidgetSetupMode: String, AppEnum {
     ]
 }
 
+enum WidgetAppearance: String, AppEnum {
+    case classic, horizon, orbit
+
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Стиль виджета")
+    static var caseDisplayRepresentations: [WidgetAppearance: DisplayRepresentation] = [
+        .classic: DisplayRepresentation(title: "Классика"),
+        .horizon: DisplayRepresentation(title: "Горизонт"),
+        .orbit: DisplayRepresentation(title: "Орбита")
+    ]
+}
+
 struct CountdownConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Ваш момент"
     static var description = IntentDescription("Вручную: задайте название, дату и секунды. Из приложения: выберите сохранённое событие при доступной синхронизации.")
@@ -61,6 +72,12 @@ struct CountdownConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Секунды", default: 0, inclusiveRange: (0, 59))
     var seconds: Int
 
+    @Parameter(title: "С момента", default: false)
+    var countsUp: Bool
+
+    @Parameter(title: "Стиль виджета", default: .classic)
+    var style: WidgetAppearance
+
     @Parameter(title: "Событие из приложения")
     var event: CountdownEventEntity?
 
@@ -71,11 +88,14 @@ struct CountdownConfiguration: WidgetConfigurationIntent {
                 \.$manualTitle
                 \.$targetDate
                 \.$seconds
+                \.$countsUp
+                \.$style
             }
         } otherwise: {
             Summary {
                 \.$mode
                 \.$event
+                \.$style
             }
         }
     }

@@ -50,6 +50,7 @@ struct SyncFolder: Codable, Sendable {
             try snapshot.merge(remote)
             if name == filename { previous = remote }
         }
+        snapshot.suppressPublicCopies(of: archive)
         if previous != snapshot {
             let data = try JSONEncoder().encode(snapshot)
             let destination = folder.appendingPathComponent(filename)

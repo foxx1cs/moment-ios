@@ -17,6 +17,7 @@ final class EventStore: ObservableObject {
     private let localStoreProvider: () throws -> SharedStore
     private let sharedStoreProvider: () throws -> SharedStore
     private let reloadWidgets: () -> Void
+    private let managesSystemServices: Bool
     private var reminderTask: Task<Void, Never>?
 
     convenience init() {
@@ -30,21 +31,23 @@ final class EventStore: ObservableObject {
                     shouldReset = false
                 }
                 return local
-            }, sharedStoreProvider: { throw SharedStoreError.unavailableGroup })
+            }, sharedStoreProvider: { throw SharedStoreError.unavailableGroup }, managesSystemServices: true)
             return
         }
         #endif
         self.init(localStoreProvider: { try SharedStore.local() },
-                  sharedStoreProvider: { try SharedStore.live() }, folderSync: FolderSync())
+                  sharedStoreProvider: { try SharedStore.live() }, folderSync: FolderSync(), managesSystemServices: true)
     }
 
     init(localStoreProvider: @escaping () throws -> SharedStore,
          sharedStoreProvider: @escaping () throws -> SharedStore,
          folderSync: FolderSync? = nil,
+         managesSystemServices: Bool = false,
          reloadWidgets: @escaping () -> Void = {
              WidgetCenter.shared.reloadTimelines(ofKind: SharedStore.widgetKind)
          }) {
         self.folderSync = folderSync
+        self.managesSystemServices = managesSystemServices
         self.localStoreProvider = localStoreProvider
         self.sharedStoreProvider = sharedStoreProvider
         self.reloadWidgets = reloadWidgets
@@ -108,7 +111,7 @@ final class EventStore: ObservableObject {
     }
 
     private func allowed(_ event: CountdownEvent) -> Bool {
-        let wasPrivate = archive.events.first(where: { $0.id == event.id })?.isPrivate == true
+        let wasPrivate = archive.protectedIDs.contains(event.id)
         if hasPrivateAccess || (!wasPrivate && !event.isPrivate) { return true }
         errorMessage = String(localized: "Сначала откройте личные события.")
         return false
@@ -159,7 +162,7 @@ final class EventStore: ObservableObject {
     }
 
     func togglePin(_ event: CountdownEvent) {
-        guard allowed(event) else { return }
+        guard allowed(event), archive.events.contains(where: { $0.id == event.id }) else { return }
         var next = archive
         next.pinnedID = next.pinnedID == event.id ? nil : event.id
         _ = commit(next)
@@ -168,7 +171,7 @@ final class EventStore: ObservableObject {
     @discardableResult
     func mergeImported(_ imported: EventArchive) -> Int? {
         var next = archive
-        var knownIDs = Set(next.events.map(\.id))
+        var knownIDs = Set(next.events.map(\.id)).union(next.protectedIDs)
         var additions: [CountdownEvent] = []
         for event in imported.events where !event.isPrivate && knownIDs.insert(event.id).inserted {
             additions.append(event)
@@ -229,12 +232,8 @@ final class EventStore: ObservableObject {
         isLoaded = true
         errorMessage = nil
         syncWidgets(timeChanged: timeChanged)
-        if folderSync != nil { CelebrationCenter.shared.follow(next.events) }
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--ui-testing-no-app-group") {
-            CelebrationCenter.shared.follow(next.events)
-        }
-        #endif
+        guard managesSystemServices else { return }
+        CelebrationCenter.shared.follow(next.events)
         scheduleReminders(events: next.events, requestAuthorization: requestReminderPermission)
         Task { await LiveActivityManager.shared.reconcile(events: next.events.filter { $0.canStartLiveActivity }) }
     }

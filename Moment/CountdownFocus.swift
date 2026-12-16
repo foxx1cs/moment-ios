@@ -5,138 +5,179 @@ struct CountdownFocus: View {
     @EnvironmentObject private var store: EventStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var keepAwake = false
     @State private var savedIdleSetting: Bool?
+    @State private var cinema: Bool?
+    @State private var clock: ClockStyle?
+    @State private var controls = true
+
+    private var event: CountdownEvent? { store.events.first { $0.id == eventID } }
 
     var body: some View {
         ZStack {
-            if let event = store.events.first(where: { $0.id == eventID }) {
-                background(for: event)
-                GeometryReader { geometry in
-                    TimelineView(.periodic(from: .distantPast, by: 1)) { context in
-                        let now = context.date
-                        let time = event.remaining(at: now)
-                        let diameter = min(geometry.size.width * 0.81, geometry.size.height * 0.43, 470)
-                        VStack(spacing: 14) {
-                            Spacer(minLength: 0)
-                            Image(systemName: event.symbol)
-                                .font(.title.weight(.semibold))
-                                .foregroundStyle(event.theme.color)
-                                .accessibilityHidden(true)
-                            Text(event.title)
-                                .font(.system(size: min(geometry.size.width * 0.09, 46),
-                                              weight: .semibold, design: .rounded))
-                                .lineLimit(3).minimumScaleFactor(0.56)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 22)
-                            Spacer(minLength: 0)
-                            ring(time: time, diameter: diameter, progress: event.progress(at: now),
-                                 color: event.theme.color)
-                            if time.days > 0 { clock(time, width: diameter) }
-                            Spacer(minLength: 0)
-                            Text(event.nextOccurrence(after: now).formatted(date: .long, time: .standard))
-                                .font(.body.monospacedDigit()).foregroundStyle(.white.opacity(0.84))
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 18)
-                            Spacer(minLength: 0)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let event {
+                TimelineView(.periodic(from: .distantPast, by: 1)) { context in
+                    let now = context.date
+                    GeometryReader { geo in
+                        layout(event, at: now, size: geo.size)
                     }
+                    .background { backdrop(event, now: now).ignoresSafeArea() }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { controls.toggle() }
+                }
+                .accessibilityAction(named: Text("Показать или скрыть кнопки")) { controls.toggle() }
                 .accessibilityIdentifier("focusCountdown")
             } else {
                 ContentUnavailableView("Событие удалено", systemImage: "calendar.badge.minus")
             }
         }
         .safeAreaInset(edge: .top) {
-            HStack {
+            if controls || event == nil { toolbar }
+        }
+        .foregroundStyle(.white)
+        .background(Palette.night.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .tint(.white)
+        .statusBarHidden(!controls)
+        .persistentSystemOverlays(controls ? .automatic : .hidden)
+        .overlay { CelebrationLayer(eventID: eventID) }
+        .onChange(of: scenePhase) { _, _ in updateIdleTimer() }
+        .onChange(of: event?.id) { _, id in if id == nil { restoreIdleTimer() } }
+        .onDisappear { restoreIdleTimer() }
+    }
+
+    private func isCinema(_ event: CountdownEvent) -> Bool {
+        cinema ?? (event.appearance.scene == .sunset)
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 8) {
+            if let event {
                 Button {
                     keepAwake.toggle()
                     updateIdleTimer()
                 } label: {
-                    Label("Не гасить экран", systemImage: keepAwake ? "sun.max.fill" : "sun.max")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(keepAwake ? Palette.ink : .white)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .background(keepAwake ? Palette.aqua : .white.opacity(0.12), in: Capsule())
+                    ViewThatFits(in: .horizontal) {
+                        Label("Не гасить экран", systemImage: keepAwake ? "sun.max.fill" : "sun.max")
+                            .font(.subheadline.weight(.medium)).fixedSize()
+                        Image(systemName: keepAwake ? "sun.max.fill" : "sun.max")
+                    }
+                    .foregroundStyle(keepAwake ? Palette.ink : .white)
+                    .padding(.horizontal, 12).frame(minWidth: 44, minHeight: 44)
+                    .background(keepAwake ? Palette.aqua : .white.opacity(0.14), in: Capsule())
                 }
+                .accessibilityLabel("Не гасить экран")
+                .accessibilityIdentifier("keepAwake")
                 .accessibilityAddTraits(keepAwake ? .isSelected : [])
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.headline)
+                Spacer(minLength: 0)
+                Button { cinema = !isCinema(event) } label: {
+                    Image(systemName: "film")
+                        .foregroundStyle(isCinema(event) ? Palette.ink : .white)
                         .frame(width: 44, height: 44)
-                        .background(.white.opacity(0.12), in: Circle())
+                        .background(isCinema(event) ? Palette.aqua : .white.opacity(0.14), in: Circle())
                 }
-                .accessibilityLabel("Закрыть")
-                .accessibilityIdentifier("closeFocus")
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-        }
-        .foregroundStyle(.white)
-        .background(Palette.background)
-        .preferredColorScheme(.dark)
-        .onChange(of: scenePhase) { _, _ in updateIdleTimer() }
-        .onDisappear { restoreIdleTimer() }
-    }
-
-    private func background(for event: CountdownEvent) -> some View {
-        ZStack {
-            RadialGradient(colors: [event.theme.color.opacity(0.22), Palette.background],
-                           center: .center, startRadius: 0, endRadius: 460)
-            if let data = event.photoData, let image = UIImage(data: data) {
-                GeometryReader { geometry in
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(width: geometry.size.width, height: geometry.size.height).clipped()
-                        .overlay(.black.opacity(0.62))
+                .accessibilityLabel("Кинематографический режим")
+                .accessibilityIdentifier("cinematicMode")
+                .accessibilityAddTraits(isCinema(event) ? .isSelected : [])
+                Menu {
+                    Picker("Стиль счётчика", selection: Binding(
+                        get: { clock ?? event.appearance.clock }, set: { clock = $0 }
+                    )) {
+                        ForEach(ClockStyle.allCases, id: \.self) { style in
+                            Text(style.name).tag(style)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "clock").frame(width: 44, height: 44)
+                        .background(.white.opacity(0.14), in: Circle())
                 }
-            }
-        }
-        .ignoresSafeArea()
-    }
-
-    private func ring(time: CountdownComponents, diameter: CGFloat, progress: Double, color: Color) -> some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.12), lineWidth: 5)
-            Circle().trim(from: 0, to: progress)
-                .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            if time.isFinished {
-                VStack(spacing: 12) {
-                    Image(systemName: "checkmark").font(.largeTitle).foregroundStyle(color)
-                    Text("Момент настал").font(.title2.bold()).multilineTextAlignment(.center)
-                }
-                .frame(width: diameter * 0.72)
-            } else if time.days > 0 {
-                VStack(spacing: 2) {
-                    Text(String(time.days))
-                        .font(.system(size: diameter * 0.36, weight: .light, design: .rounded))
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.3)
-                    Text("ДНИ").tracking(3).font(.caption.bold()).foregroundStyle(color)
-                }
-                .frame(width: diameter * 0.8)
+                .accessibilityLabel("Стиль счётчика")
             } else {
-                clock(time, width: diameter * 0.86)
+                Spacer()
             }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.headline)
+                    .frame(width: 44, height: 44)
+                    .background(.white.opacity(0.14), in: Circle())
+            }
+            .accessibilityLabel("Закрыть")
+            .accessibilityIdentifier("closeFocus")
         }
-        .frame(width: diameter, height: diameter)
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 16).padding(.top, 6)
     }
 
-    private func clock(_ time: CountdownComponents, width: CGFloat) -> some View {
-        VStack(spacing: 6) {
-            Text(String(format: "%02d:%02d:%02d", time.hours, time.minutes, time.seconds))
-                .font(.system(size: width * 0.21, weight: .light, design: .rounded))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-            Text("ЧАСЫ : МИН : СЕК").font(.caption2.weight(.semibold)).tracking(1.6)
-                .foregroundStyle(.white.opacity(0.75))
+    private func layout(_ event: CountdownEvent, at now: Date, size: CGSize) -> some View {
+        let wide = size.width > size.height
+        let current = clock ?? event.appearance.clock
+        let finished = !event.countsUp && event.nextOccurrence(after: now) <= now
+        let h = size.height
+        let w = size.width
+        let diameter = max(80, min(w * 0.83, h * (wide ? 0.86 : 0.52), 450))
+        let maxWidth = max(80, min(w * 0.91, h * (wide ? 2.0 : 1.4), 840))
+        let title = Text(event.title)
+            .font(.system(size: min(w * 0.091, h * 0.104, 49), weight: .semibold,
+                          design: event.appearance.typeface.design))
+            .lineLimit(wide && current != .ring ? 1 : 3).minimumScaleFactor(0.5)
+            .multilineTextAlignment(.center).padding(.horizontal, 12)
+        let date = Text(event.nextOccurrence(after: now).formatted(date: .long, time: .standard))
+            .font(.system(size: min(18, max(12, h * 0.053)), design: .rounded))
+            .monospacedDigit().foregroundStyle(.white.opacity(0.88))
+            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            .padding(.horizontal, 14)
+        let status = Label(event.countsUp ? "ПРОШЛО" : "В ПРЕДВКУШЕНИИ", systemImage: event.symbol)
+            .font(.caption.weight(.bold)).tracking(1.7)
+        let timer = CountdownDisplay(event: event, now: now, style: current, large: true)
+            .frame(width: current == .ring ? diameter : maxWidth,
+                   height: current == .ring ? diameter : min(h * 0.63, maxWidth * 0.38))
+        return Group {
+            if finished {
+                VStack(spacing: 15) {
+                    Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(event.theme.color)
+                    Text("Момент настал").font(.title2.bold())
+                    title
+                    date
+                }
+            } else if wide && current == .ring {
+                HStack(spacing: 8) {
+                    VStack(spacing: 14) { status; title; date }.frame(maxWidth: .infinity)
+                    timer
+                }
+                .padding(.horizontal, 16)
+            } else {
+                VStack(spacing: wide ? 5 : 14) {
+                    Spacer(minLength: 0)
+                    if !wide { status }
+                    title
+                    if !wide { Spacer(minLength: 0) }
+                    timer
+                    if !wide { Spacer(minLength: 0) }
+                    date
+                    Spacer(minLength: 0)
+                }
+            }
         }
-        .frame(width: width)
+        .frame(width: w, height: h)
+        .shadow(color: .black.opacity(0.24), radius: 5, y: 1)
+    }
+
+    @ViewBuilder private func backdrop(_ event: CountdownEvent, now: Date) -> some View {
+        let chosen = isCinema(event) ? SceneStyle.sunset : event.appearance.scene == .sunset ? .classic : event.appearance.scene
+        if chosen != .classic {
+            SceneBackdrop(scene: chosen, intensity: event.intensity(at: now))
+                .overlay(.black.opacity(0.25))
+        } else if let data = event.photoData {
+            HeroPhoto(data: data, blur: event.appearance.blurRadius).equatable()
+        } else {
+            RadialGradient(colors: [event.theme.color.opacity(0.24), Palette.night],
+                           center: .center, startRadius: 0, endRadius: 500)
+        }
     }
 
     private func updateIdleTimer() {
-        if keepAwake && scenePhase == .active {
+        if keepAwake && scenePhase == .active && event != nil {
             if savedIdleSetting == nil { savedIdleSetting = UIApplication.shared.isIdleTimerDisabled }
             UIApplication.shared.isIdleTimerDisabled = true
         } else {

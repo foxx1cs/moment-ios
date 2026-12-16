@@ -17,6 +17,18 @@ enum ReminderScheduler {
 
     static func sync(events: [CountdownEvent], requestAuthorization: Bool) async {
         let center = UNUserNotificationCenter.current()
+        let protected = Set(events.lazy.filter(\.isPrivate).map { $0.id.uuidString })
+        if !protected.isEmpty {
+            let delivered = await center.deliveredNotifications()
+            let stale = delivered.compactMap { notification -> String? in
+                let request = notification.request
+                guard request.identifier.hasPrefix(identifierPrefix),
+                      let id = request.content.userInfo["eventID"] as? String, protected.contains(id),
+                      request.content.title != String(localized: "Личное событие") else { return nil }
+                return request.identifier
+            }
+            if !stale.isEmpty { center.removeDeliveredNotifications(withIdentifiers: stale) }
+        }
         let existing = await center.pendingNotificationRequests()
         let existingIDs = existing.map(\.identifier).filter { $0.hasPrefix(identifierPrefix) }
 

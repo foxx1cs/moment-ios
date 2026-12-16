@@ -44,6 +44,12 @@ extension CountdownEvent {
 }
 
 extension EventArchive {
+    var protectedIDs: Set<UUID> {
+        var ids = Set(events.lazy.filter(\.isPrivate).map(\.id))
+        ids.formUnion((trash ?? []).lazy.filter { $0.event.isPrivate }.map(\.id))
+        return ids
+    }
+
     var publicArchive: EventArchive {
         let visible = events.filter(\.isExternal)
         return EventArchive(events: visible,

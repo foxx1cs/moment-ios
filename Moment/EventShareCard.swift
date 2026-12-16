@@ -69,113 +69,52 @@ struct EventImageShareSheet: View {
 private struct EventShareCard: View {
     let event: CountdownEvent
     let now: Date
-
-    private var targetDate: Date { event.nextOccurrence(after: now) }
-    private var remaining: CountdownComponents { CountdownComponents(deadline: targetDate, now: now) }
+    private var target: Date { event.nextOccurrence(after: now) }
+    private var label: LocalizedStringKey {
+        if event.countsUp { return "ПРОШЛО" }
+        return event.repeatsAnnually ? "СЛЕДУЮЩАЯ ДАТА" : "ДО ВАШЕГО СОБЫТИЯ"
+    }
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Palette.night, Color(red: 0.1, green: 0.125, blue: 0.14), event.theme.color.opacity(0.35)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            if let data = event.photoData, let image = UIImage(data: data) {
-                Image(uiImage: image).resizable().scaledToFill()
-                    .frame(width: 360, height: 640).clipped().overlay(.black.opacity(0.65))
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("MOMENT").font(.system(size: 13, weight: .bold)).tracking(5)
+                Spacer()
+                Image(systemName: event.symbol)
+                    .font(.system(size: 22, weight: .medium))
+                    .frame(width: 48, height: 48)
+                    .background(.white.opacity(0.20), in: RoundedRectangle(cornerRadius: 16))
             }
-            Circle()
-                .fill(event.theme.color.opacity(0.22))
-                .frame(width: 350, height: 350)
-                .blur(radius: 2)
-                .offset(x: 170, y: -230)
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("MOMENT")
-                        .font(.system(size: 13, weight: .bold))
-                        .tracking(5)
-                        .foregroundStyle(event.theme.color)
-                    Spacer()
-                    Image(systemName: event.symbol)
-                        .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(event.theme.color)
-                        .frame(width: 48, height: 48)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                }
-
-                Spacer(minLength: 24)
-
-                Text(event.repeatsAnnually ? "СЛЕДУЮЩАЯ ДАТА" : "ДО ВАШЕГО СОБЫТИЯ")
-                    .font(.system(size: 11, weight: .bold))
-                    .tracking(2.5)
-                    .foregroundStyle(.white.opacity(0.58))
-                    .padding(.bottom, 12)
+            Spacer(minLength: 0)
+            if event.appearance.numbersFirst { timer }
+            VStack(alignment: .leading, spacing: 12) {
+                Text(label)
+                    .font(.system(size: 11, weight: .bold)).tracking(2.4).opacity(0.8)
                 Text(event.title)
-                    .font(.system(size: 38, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.68)
-
-                Spacer(minLength: 32)
-
-                if remaining.isFinished {
-                    Text("МОМЕНТ НАСТАЛ")
-                        .font(.system(size: 25, weight: .semibold, design: .rounded))
-                        .foregroundStyle(event.theme.color)
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        unit(remaining.days, caption: "ДНИ")
-                        separator
-                        unit(remaining.hours, caption: "ЧАСЫ")
-                        separator
-                        unit(remaining.minutes, caption: "МИН")
-                        separator
-                        unit(remaining.seconds, caption: "СЕК")
-                    }
-                }
-
-                Spacer(minLength: 28)
-
-                Rectangle()
-                    .fill(.white.opacity(0.14))
-                    .frame(height: 1)
-                    .padding(.bottom, 18)
-                Text(targetDate.formatted(.dateTime.day().month(.wide).year().hour().minute().second().timeZone()))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.8))
-                if event.repeatsAnnually {
-                    Text("ПОВТОРЯЕТСЯ КАЖДЫЙ ГОД")
-                        .font(.system(size: 10, weight: .bold))
-                        .tracking(1.7)
-                        .foregroundStyle(event.theme.color)
-                        .padding(.top, 12)
-                }
-                Spacer(minLength: 4)
+                    .font(.system(size: 36, weight: .semibold, design: event.appearance.typeface.design))
+                    .lineLimit(3).minimumScaleFactor(0.58)
             }
-            .padding(32)
+            if !event.appearance.numbersFirst { timer }
+            Spacer(minLength: 0)
+            Rectangle().frame(height: 1).opacity(0.25)
+            Text(target.formatted(.dateTime.day().month(.wide).year().hour().minute().second().timeZone()))
+                .font(.system(size: 15, weight: .medium)).opacity(0.88)
+            if event.repeatsAnnually {
+                Text("ПОВТОРЯЕТСЯ КАЖДЫЙ ГОД").font(.system(size: 10, weight: .bold)).tracking(1.7)
+            }
         }
+        .padding(30)
         .frame(width: 360, height: 640)
-        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .foregroundStyle(event.usesLightText ? .white : Palette.ink)
+        .background { CardBackground(event: event, now: now, animated: false) }
     }
 
-    private func unit(_ value: Int, caption: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(String(format: "%02d", value))
-                .font(.system(size: 36, weight: .light, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.65)
-                .lineLimit(1)
-                .foregroundStyle(.white)
-            Text(caption)
-                .font(.system(size: 8, weight: .bold))
-                .tracking(1.3)
-                .foregroundStyle(.white.opacity(0.5))
+    @ViewBuilder private var timer: some View {
+        if !event.countsUp && target <= now {
+            Text("МОМЕНТ НАСТАЛ").font(.system(size: 25, weight: .semibold, design: .rounded))
+        } else {
+            CountdownDisplay(event: event, now: now, animated: false)
+                .frame(maxHeight: event.appearance.clock == .ring ? 210 : 120)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var separator: some View {
-        Text(":")
-            .font(.system(size: 24, weight: .ultraLight))
-            .foregroundStyle(.white.opacity(0.35))
-            .accessibilityHidden(true)
     }
 }

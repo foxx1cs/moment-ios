@@ -72,7 +72,22 @@ struct SyncSnapshot: Codable, Equatable, Sendable {
         }
     }
 
+    // A peer may still edit an old public copy after this device made the
+    // event private. Suppress that copy without ever publishing the private data.
+    mutating func suppressPublicCopies(of archive: EventArchive, now: Date = .now) {
+        for id in archive.protectedIDs {
+            let key = id.uuidString
+            guard let remote = records[key], remote.event != nil else { continue }
+            let timestamp = max(now, remote.revision.timestamp.addingTimeInterval(0.001))
+            let deletion = EventRevision(timestamp: timestamp, changeID: UUID(), deleted: true)
+            records[key] = Record(revision: deletion, event: nil)
+        }
+    }
+
     func applying(to archive: EventArchive) -> EventArchive {
+        var protectedSnapshot = self
+        protectedSnapshot.suppressPublicCopies(of: archive)
+        let records = protectedSnapshot.records
         var result = archive
         let existingIDs = Set(archive.events.map { $0.id.uuidString })
         result.events = []
