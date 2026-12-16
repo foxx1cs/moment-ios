@@ -1,0 +1,54 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "Ближайшее событие в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ближайшее событие в ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is next in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Создай отсчёт в ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создай отсчёт в ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a countdown in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Открой каталог ${applicationName}": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открой каталог ${applicationName}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the catalog in ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

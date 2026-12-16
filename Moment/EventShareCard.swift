@@ -56,6 +56,7 @@ struct EventImageShareSheet: View {
         guard image == nil else { return }
         let renderer = ImageRenderer(
             content: EventShareCard(event: event, now: .now)
+                .environment(\.colorScheme, .dark)
                 .frame(width: 360, height: 640)
         )
         renderer.scale = 3
@@ -74,7 +75,7 @@ private struct EventShareCard: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Palette.background, Palette.surface, event.theme.color.opacity(0.35)],
+            LinearGradient(colors: [Palette.night, Color(red: 0.1, green: 0.125, blue: 0.14), event.theme.color.opacity(0.35)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             if let data = event.photoData, let image = UIImage(data: data) {
                 Image(uiImage: image).resizable().scaledToFill()

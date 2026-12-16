@@ -22,14 +22,14 @@ final class LiveActivityManager: ObservableObject {
     }
 
     func canStart(event: CountdownEvent, at now: Date = .now) -> Bool {
-        guard activitiesEnabled else { return false }
+        guard event.canStartLiveActivity, activitiesEnabled else { return false }
         let targetDate = event.nextOccurrence(after: now)
         let secondsRemaining = targetDate.timeIntervalSince(now)
         return secondsRemaining > 0 && secondsRemaining <= Self.maximumDuration
     }
 
     func start(event: CountdownEvent, at now: Date = .now) async throws {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+        guard event.canStartLiveActivity, ActivityAuthorizationInfo().areActivitiesEnabled else {
             throw LiveActivityError.disabled
         }
         let targetDate = event.nextOccurrence(after: now)

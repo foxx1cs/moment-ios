@@ -10,7 +10,13 @@ struct EventEditor: View {
     private let original: CountdownEvent?
     private let source: CountdownEvent?
     private let initialDate: Date
-    private let onSaved: () -> Void
+    private let onSaved: (CountdownEvent) -> Void
+    @State private var appearance: CardAppearance
+    @State private var countsUp: Bool
+    @State private var isPrivate: Bool
+    @State private var authenticating = false
+    @State private var customGroup = ""
+    @State private var ignoreSuggestion: String?
     @State private var selectedTemplate: EventTemplate?
     @State private var choosingSeconds = false
     @State private var photoFailed = false
@@ -82,12 +88,15 @@ struct EventEditor: View {
 
     private let symbols = ["sparkles", "airplane", "gift", "heart", "music.note", "gamecontroller", "graduationcap", "sun.max", "house", "flag.checkered", "party.popper", "moon.stars"]
 
-    init(event: CountdownEvent? = nil, duplicate: Bool = false, onSaved: @escaping () -> Void = {}) {
+    init(event: CountdownEvent? = nil, duplicate: Bool = false, onSaved: @escaping (CountdownEvent) -> Void = { _ in }) {
         self.onSaved = onSaved
         original = duplicate ? nil : event
         let initial = event?.nextOccurrence(after: .now)
             ?? Calendar.current.date(byAdding: .day, value: 1, to: .now)!
         source = event
+        _appearance = State(initialValue: event?.appearance ?? CardAppearance())
+        _countsUp = State(initialValue: event?.countsUp ?? false)
+        _isPrivate = State(initialValue: event?.isPrivate ?? false)
         initialDate = initial
         _title = State(initialValue: event?.title ?? "")
         _date = State(initialValue: initial)
@@ -124,6 +133,23 @@ struct EventEditor: View {
 
     private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    private var resolvedGroup: String? {
+        guard category == "new" else { return category }
+        let name = customGroup.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        return EventGroup.available(in: store.events).first { EventGroup.name($0).localizedCaseInsensitiveCompare(name) == .orderedSame }
+            ?? "custom:" + name
+    }
+
+    private var validTime: Bool { countsUp ? targetDate <= .now : targetDate > .now }
+
+    private var sample: CountdownEvent {
+        CountdownEvent(title: cleanTitle.isEmpty ? String(localized: "Ваш момент") : cleanTitle,
+                       date: targetDate, createdAt: source?.createdAt ?? .now, symbol: symbol,
+                       theme: theme, timeZoneID: timeZoneID.isEmpty ? nil : timeZoneID,
+                       photoData: photoData, appearance: appearance, countsUp: countsUp)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -131,23 +157,30 @@ struct EventEditor: View {
                 Section {
                     HStack(spacing: 16) {
                         Image(systemName: symbol)
-                            .font(.system(size: 28)).foregroundStyle(theme.color)
+                            .font(.system(size: 28)).foregroundStyle(theme.accent)
                             .frame(width: 50, height: 56)
                         TextField("Название события", text: $title)
                             .font(.headline).focused($focusedField, equals: .title)
-                            .onChange(of: title) { _, value in title = String(value.prefix(60)) }
+                            .onChange(of: title) { _, value in title = String(value.prefix(120)) }
                             .accessibilityLabel("Название события")
                             .accessibilityIdentifier("eventTitleField")
                     }
-                } header: { Text("Чего ждём?") }
+                    if let suggestion = SmartDate.parse(title, calendar: editorCalendar, past: countsUp),
+                       title != ignoreSuggestion {
+                        suggestionButton(suggestion)
+                    } else if focusedField == .title && title.isEmpty {
+                        Text("Например, «Отпуск 15 августа в 18:30»").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } header: { Text(countsUp ? "С какого момента?" : "Чего ждём?") }
                 timing
+                designAndPrivacy
                 Section("Настроение") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
                         ForEach(symbols, id: \.self) { item in
                             Button { symbol = item } label: {
                                 Image(systemName: item).font(.system(size: 21))
                                     .frame(maxWidth: .infinity).frame(height: 46)
-                                    .foregroundStyle(symbol == item ? Palette.ink : .white.opacity(0.7))
+                                    .foregroundStyle(symbol == item ? Palette.ink : Color.primary.opacity(0.7))
                                     .background(symbol == item ? theme.color : Palette.surface,
                                                 in: RoundedRectangle(cornerRadius: 12))
                             }
@@ -183,15 +216,6 @@ struct EventEditor: View {
                         .lineLimit(3...5)
                         .onChange(of: note) { _, value in note = String(value.prefix(240)) }
                 }
-                Section("Категория") {
-                    Picker("Категория", selection: $category) {
-                        Text("Личное").tag("personal")
-                        Text("Игры").tag("games")
-                        Text("Путешествия").tag("travel")
-                        Text("Праздники").tag("celebration")
-                        Text("Другое").tag("other")
-                    }
-                }
                 Section("Фотография") {
                     if let photoData, let image = UIImage(data: photoData) {
                         Image(uiImage: image).resizable().scaledToFill()
@@ -202,58 +226,7 @@ struct EventEditor: View {
                     if selectedPhoto != nil { ProgressView("Загрузка фото…") }
                     if photoFailed { Text("Не удалось открыть фото. Попробуйте другое.").foregroundStyle(.orange) }
                 }
-                Section("Повторение") {
-                    Toggle("Повторять каждый год", isOn: $repeatsAnnually)
-                    if repeatsAnnually {
-                        Text("Например, для дней рождения. Для 29 февраля в невисокосный год будет использоваться 28 февраля.")
-                            .font(.footnote).foregroundStyle(Palette.muted)
-                    }
-                }
-                Section {
-                    ForEach(ReminderChoice.allCases) { choice in
-                        Toggle(choice.title, isOn: reminderBinding(for: choice.rawValue))
-                    }
-                    Text("При первом сохранении напоминаний iOS запросит доступ к уведомлениям. Уже прошедшее время напоминания не отправляется.")
-                        .font(.footnote).foregroundStyle(Palette.muted)
-                } header: { Text("Напоминания") }
-                Section {
-                    HStack(spacing: 8) {
-                        Text("За")
-                        Text(String(customReminderAmount)).monospacedDigit()
-                        Stepper("Количество", value: $customReminderAmount,
-                                in: 1...max(1, 180 * 86_400 / customReminderUnit.seconds))
-                            .labelsHidden()
-                        Picker("Единица", selection: $customReminderUnit) {
-                            ForEach(CustomReminderUnit.allCases) { unit in
-                                Text(unit.title).tag(unit)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .onChange(of: customReminderUnit) { _, unit in
-                            customReminderAmount = min(customReminderAmount, 180 * 86_400 / unit.seconds)
-                        }
-                    }
-                    Button {
-                        reminderOffsets.insert(customReminderAmount * customReminderUnit.seconds)
-                    } label: {
-                        Label("Добавить своё напоминание", systemImage: "plus.circle")
-                    }
-                    .disabled(reminderOffsets.contains(customReminderAmount * customReminderUnit.seconds))
-
-                    ForEach(customReminderOffsets, id: \.self) { offset in
-                        HStack {
-                            Label(customReminderDescription(offset), systemImage: "bell")
-                            Spacer()
-                            Button(role: .destructive) { reminderOffsets.remove(offset) } label: {
-                                Image(systemName: "minus.circle")
-                            }
-                            .accessibilityLabel("Удалить напоминание")
-                        }
-                    }
-                } header: { Text("Свои напоминания") } footer: {
-                    Text("Выберите интервал до 180 дней до события.")
-                }
+                if !countsUp { reminders }
             }
             .scrollContentBackground(.hidden)
             .background(Palette.background)
@@ -262,7 +235,7 @@ struct EventEditor: View {
                 photoFailed = false
                 let data = await Self.loadPhoto(item)
                 guard !Task.isCancelled, selectedPhoto == item else { return }
-                if let data { photoData = data } else { photoFailed = true }
+                if let data { photoData = data; appearance.scene = .classic } else { photoFailed = true }
                 selectedPhoto = nil
             }
             .alert("Не удалось сохранить", isPresented: Binding(
@@ -281,7 +254,7 @@ struct EventEditor: View {
                     Button("Сохранить") { save() }
                         .accessibilityIdentifier("saveEventButton")
                         .fontWeight(.semibold)
-                        .disabled(cleanTitle.isEmpty || targetDate <= .now || !store.isLoaded || selectedPhoto != nil)
+                        .disabled(cleanTitle.isEmpty || cleanTitle.count > 60 || !validTime || !store.isLoaded || selectedPhoto != nil || authenticating || resolvedGroup == nil)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -289,7 +262,62 @@ struct EventEditor: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .momentScheme()
+    }
+
+    @ViewBuilder private var reminders: some View {
+        Section("Повторение") {
+            Toggle("Повторять каждый год", isOn: $repeatsAnnually)
+            if repeatsAnnually {
+                Text("Например, для дней рождения. Для 29 февраля в невисокосный год будет использоваться 28 февраля.")
+                    .font(.footnote).foregroundStyle(Palette.muted)
+            }
+        }
+        Section {
+            ForEach(ReminderChoice.allCases) { choice in
+                Toggle(choice.title, isOn: reminderBinding(for: choice.rawValue))
+            }
+            Text("При первом сохранении напоминаний iOS запросит доступ к уведомлениям. Уже прошедшее время напоминания не отправляется.")
+                .font(.footnote).foregroundStyle(Palette.muted)
+        } header: { Text("Напоминания") }
+        Section {
+            HStack(spacing: 8) {
+                Text("За")
+                Text(String(customReminderAmount)).monospacedDigit()
+                Stepper("Количество", value: $customReminderAmount,
+                        in: 1...max(1, 180 * 86_400 / customReminderUnit.seconds))
+                    .labelsHidden()
+                Picker("Единица", selection: $customReminderUnit) {
+                    ForEach(CustomReminderUnit.allCases) { unit in
+                        Text(unit.title).tag(unit)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .onChange(of: customReminderUnit) { _, unit in
+                    customReminderAmount = min(customReminderAmount, 180 * 86_400 / unit.seconds)
+                }
+            }
+            Button {
+                reminderOffsets.insert(customReminderAmount * customReminderUnit.seconds)
+            } label: {
+                Label("Добавить своё напоминание", systemImage: "plus.circle")
+            }
+            .disabled(reminderOffsets.contains(customReminderAmount * customReminderUnit.seconds))
+
+            ForEach(customReminderOffsets, id: \.self) { offset in
+                HStack {
+                    Label(customReminderDescription(offset), systemImage: "bell")
+                    Spacer()
+                    Button(role: .destructive) { reminderOffsets.remove(offset) } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .accessibilityLabel("Удалить напоминание")
+                }
+            }
+        } header: { Text("Свои напоминания") } footer: {
+            Text("Выберите интервал до 180 дней до события.")
+        }
     }
 
     private var templates: some View {
@@ -300,6 +328,10 @@ struct EventEditor: View {
                     let selected = selectedTemplate == item
                     Button {
                         selectedTemplate = item
+                        if countsUp {
+                            countsUp = false
+                            setTime(.now.addingTimeInterval(86_400))
+                        }
                         symbol = item.symbol
                         theme = item.theme
                         category = item.category
@@ -308,7 +340,7 @@ struct EventEditor: View {
                     } label: {
                         Label(item.title, systemImage: item.symbol)
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(selected ? Palette.ink : item.theme.color)
+                            .foregroundStyle(selected ? Palette.ink : item.theme.accent)
                             .lineLimit(dynamicTypeSize > .large ? 2 : 1)
                             .minimumScaleFactor(0.8)
                             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -333,8 +365,87 @@ struct EventEditor: View {
         })
     }
 
+    private func suggestionButton(_ suggestion: SmartDate) -> some View {
+        let formatted = suggestion.date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard,
+                                                                    timeZone: editorCalendar.timeZone))
+        return Button {
+            title = suggestion.title
+            ignoreSuggestion = title
+            countsUp = suggestion.date <= .now
+            setTime(suggestion.date)
+            focusedField = nil
+        } label: {
+            HStack {
+                Image(systemName: "wand.and.stars")
+                VStack(alignment: .leading) {
+                    Text("Подставить дату").font(.subheadline.bold())
+                    Text(formatted).font(.footnote.monospacedDigit())
+                }
+                Spacer()
+                Image(systemName: "arrow.turn.down.left")
+            }
+        }
+        .accessibilityIdentifier("useSmartDate")
+    }
+
+    @ViewBuilder private var designAndPrivacy: some View {
+        Section {
+            NavigationLink {
+                AppearanceEditor(style: $appearance, theme: $theme, preview: sample)
+            } label: {
+                Label("Оформление", systemImage: "paintpalette")
+            }
+            .accessibilityIdentifier("editAppearance")
+            Picker("Группа", selection: $category) {
+                ForEach(EventGroup.available(in: store.events), id: \.self) { id in
+                    Text(EventGroup.name(id)).tag(id)
+                }
+                Text("Новая группа").tag("new")
+            }
+            .accessibilityIdentifier("eventGroup")
+            if category == "new" {
+                TextField("Название группы", text: $customGroup)
+                    .onChange(of: customGroup) { _, value in customGroup = String(value.prefix(28)) }
+                    .accessibilityIdentifier("groupName")
+            }
+            Toggle(isOn: Binding(get: { isPrivate }, set: setPrivacy)) {
+                Label("Личное событие", systemImage: "lock")
+            }
+            .disabled(authenticating)
+            .accessibilityIdentifier("eventPrivacy")
+        } footer: {
+            if isPrivate {
+                Text("Открывается через Face ID, Touch ID или код устройства. Только на этом устройстве, без экспорта, синхронизации, виджетов и Live Activity. Ранее созданные копии могут остаться в других местах.")
+            }
+        }
+    }
+
+    private func setPrivacy(_ protect: Bool) {
+        if store.hasPrivateAccess { isPrivate = protect; return }
+        authenticating = true
+        Task {
+            defer { authenticating = false }
+            do {
+                try await store.unlock()
+                isPrivate = protect
+            } catch {
+                saveError = error.localizedDescription
+            }
+        }
+    }
+
     private var timing: some View {
         Section {
+            Picker("Направление отсчёта", selection: Binding(get: { countsUp }, set: { elapsed in
+                countsUp = elapsed
+                if elapsed && targetDate > .now { setTime(.now) }
+                if !elapsed && targetDate <= .now { setTime(.now.addingTimeInterval(86_400)) }
+            })) {
+                Text("До события").tag(false)
+                Text("С момента").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("directionPicker")
             DatePicker("Дата и время", selection: $date, displayedComponents: [.date, .hourAndMinute])
                 .environment(\.calendar, editorCalendar)
                 .environment(\.timeZone, editorCalendar.timeZone)
@@ -344,7 +455,7 @@ struct EventEditor: View {
                 HStack {
                     Text("Секунды").foregroundStyle(.primary)
                     Spacer()
-                    Text(String(format: "%02d", seconds)).monospacedDigit().foregroundStyle(theme.color)
+                    Text(String(format: "%02d", seconds)).monospacedDigit().foregroundStyle(theme.accent)
                     Image(systemName: choosingSeconds ? "chevron.up" : "chevron.down")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -371,10 +482,16 @@ struct EventEditor: View {
             .accessibilityValue(timeZoneID.isEmpty ? String(localized: "Местный") : EventTime.label(for: editorCalendar.timeZone, at: date))
             .accessibilityIdentifier("eventTimeZone")
             Menu {
-                Button("Через 5 минут") { setTime(.now.addingTimeInterval(300)) }
-                Button("Через час") { setTime(.now.addingTimeInterval(3_600)) }
-                Button("Завтра в полночь") {
-                    if let midnight = editorCalendar.dateInterval(of: .day, for: .now)?.end { setTime(midnight) }
+                if countsUp {
+                    Button("Сейчас") { setTime(.now) }
+                    Button("Час назад") { setTime(.now.addingTimeInterval(-3600)) }
+                    Button("Начало дня") { setTime(editorCalendar.startOfDay(for: .now)) }
+                } else {
+                    Button("Через 5 минут") { setTime(.now.addingTimeInterval(300)) }
+                    Button("Через час") { setTime(.now.addingTimeInterval(3_600)) }
+                    Button("Завтра в полночь") {
+                        if let midnight = editorCalendar.dateInterval(of: .day, for: .now)?.end { setTime(midnight) }
+                    }
                 }
             } label: {
                 Label("Быстрая дата", systemImage: "clock.badge")
@@ -387,7 +504,10 @@ struct EventEditor: View {
                 if !timeZoneID.isEmpty {
                     Text("На этом устройстве — \(targetDate.formatted(date: .abbreviated, time: .standard))")
                 }
-                if targetDate <= .now { Text("Выберите дату и время в будущем.").foregroundStyle(.orange) }
+                if !validTime {
+                    Text(countsUp ? "Выберите прошедшую дату." : "Выберите дату и время в будущем.").foregroundStyle(.orange)
+                }
+                if cleanTitle.count > 60 { Text("Сократите название до 60 символов.").foregroundStyle(.orange) }
             }
         }
     }
@@ -410,9 +530,9 @@ struct EventEditor: View {
     }
 
     private func save(asCopy: Bool = false) {
-        guard !cleanTitle.isEmpty, selectedPhoto == nil else { return }
-        guard targetDate > .now else {
-            saveError = String(localized: "Выберите дату и время в будущем.")
+        guard !cleanTitle.isEmpty, cleanTitle.count <= 60, selectedPhoto == nil, let resolvedGroup else { return }
+        guard validTime else {
+            saveError = countsUp ? String(localized: "Выберите прошедшую дату.") : String(localized: "Выберите дату и время в будущем.")
             return
         }
         if !asCopy, let original, store.events.first(where: { $0.id == original.id }) != original {
@@ -427,15 +547,17 @@ struct EventEditor: View {
         let event = CountdownEvent(id: existing?.id ?? UUID(), title: cleanTitle, date: targetDate,
                                    createdAt: existing?.createdAt ?? .now, symbol: symbol, theme: theme,
                                    note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-                                   reminderOffsets: Array(reminderOffsets).sorted(by: >),
-                                   repeatsAnnually: repeatsAnnually,
+                                   reminderOffsets: countsUp ? [] : Array(reminderOffsets).sorted(by: >),
+                                   repeatsAnnually: !countsUp && repeatsAnnually,
                                    repeatMonth: preserveAnnualDate ? source?.repeatMonth : nil,
                                    repeatDay: preserveAnnualDate ? source?.repeatDay : nil,
                                    timeZoneID: timeZoneID.isEmpty ? nil : timeZoneID,
                                    repeatStartYear: preserveAnnualDate ? source?.repeatStartYear : startYear,
-                                   category: category, photoData: photoData)
+                                   category: resolvedGroup, photoData: photoData,
+                                   appearance: appearance, countsUp: countsUp, isPrivate: isPrivate,
+                                   catalogID: existing?.catalogID)
         if store.save(event) {
-            onSaved()
+            onSaved(event)
             dismiss()
         } else {
             saveError = store.errorMessage

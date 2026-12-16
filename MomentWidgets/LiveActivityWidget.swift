@@ -14,7 +14,7 @@ struct CountdownLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CountdownActivityAttributes.self) { context in
             lockScreenView(context)
-                .activityBackgroundTint(Palette.background)
+                .activityBackgroundTint(Palette.night)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(eventURL(context.attributes.eventID))
         } dynamicIsland: { context in

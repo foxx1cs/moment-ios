@@ -4,7 +4,7 @@ extension EventArchive {
     mutating func startHistory() {
         guard syncHistory == nil else { return }
         syncHistory = [:]
-        for event in events {
+        for event in events where !event.isPrivate {
             recordChange(id: event.id, at: event.createdAt)
         }
     }
@@ -34,8 +34,9 @@ struct SyncSnapshot: Codable, Equatable, Sendable {
     init(archive: EventArchive) throws {
         version = 1
         guard let history = archive.syncHistory else { throw SyncError.invalidSnapshot }
-        let events = Dictionary(archive.events.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
-        guard events.count == archive.events.count, events.keys.allSatisfy({ history[$0] != nil }) else {
+        let visible = archive.events.filter { !$0.isPrivate }
+        let events = Dictionary(visible.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        guard events.count == visible.count, events.keys.allSatisfy({ history[$0] != nil }) else {
             throw SyncError.invalidSnapshot
         }
         records = history.mapValues { Record(revision: $0, event: nil) }
@@ -51,6 +52,7 @@ struct SyncSnapshot: Codable, Equatable, Sendable {
         for (key, record) in records {
             guard UUID(uuidString: key)?.uuidString == key,
                   record.revision.deleted == (record.event == nil),
+                  record.event?.isPrivate != true,
                   record.event == nil || record.event?.id.uuidString == key else {
                 throw SyncError.invalidSnapshot
             }
@@ -73,11 +75,22 @@ struct SyncSnapshot: Codable, Equatable, Sendable {
     func applying(to archive: EventArchive) -> EventArchive {
         var result = archive
         let existingIDs = Set(archive.events.map { $0.id.uuidString })
-        result.events = archive.events.compactMap { records[$0.id.uuidString]?.event }
+        result.events = []
+        let now = Date.now
+        for event in archive.events {
+            if event.isPrivate {
+                result.events.append(event)
+            } else if let replacement = records[event.id.uuidString]?.event {
+                result.events.append(replacement)
+            } else if let revision = records[event.id.uuidString]?.revision, revision.deleted {
+                result.moveToTrash(event, now: min(now, revision.timestamp))
+            }
+        }
         let additions = records.keys.filter { !existingIDs.contains($0) }.sorted()
         result.events.append(contentsOf: additions.compactMap { records[$0]?.event })
         result.syncHistory = records.mapValues(\.revision)
-        if let pin = archive.pinnedID, records[pin.uuidString]?.event == nil { result.pinnedID = nil }
+        if let pin = archive.pinnedID, !result.events.contains(where: { $0.id == pin }) { result.pinnedID = nil }
+        result.cleanTrash(at: now)
         return result
     }
 }

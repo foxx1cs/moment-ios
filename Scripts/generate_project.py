@@ -91,7 +91,8 @@ def generate():
     privacy = ref("Moment/PrivacyInfo.xcprivacy", "text.xml")
     localizations = ref("Localization/Localizable.xcstrings", "text.json.xcstrings")
     info_localizations = ref("Localization/InfoPlist.xcstrings", "text.json.xcstrings")
-    file_groups["Localization"] = [localizations, info_localizations]
+    shortcuts = ref("Localization/AppShortcuts.xcstrings", "text.json.xcstrings")
+    file_groups["Localization"] = [localizations, info_localizations, shortcuts]
     file_groups["Moment"].extend([assets, privacy])
     base = ref("Config/Shared.xcconfig", "text.xcconfig")
     config_files = [base]
@@ -115,6 +116,7 @@ def generate():
             "INFOPLIST_FILE": "Config/Moment-Info.plist",
             "CODE_SIGN_ENTITLEMENTS": "Config/Moment.entitlements",
             "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+            "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES": ["Midnight", "Dusk", "Aurora"],
             "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
             "ENABLE_PREVIEWS": "YES",
             "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
@@ -150,7 +152,8 @@ def generate():
         frameworks = phase(name + ":frameworks", "PBXFrameworksBuildPhase", [])
         resource_files = (
             [build(name + ":assets", assets), build(name + ":privacy", privacy),
-             build(name + ":localizations", localizations), build(name + ":info-localizations", info_localizations)]
+             build(name + ":localizations", localizations), build(name + ":info-localizations", info_localizations),
+             build(name + ":shortcuts", shortcuts)]
             if name == "Moment" else
             [build(name + ":localizations", localizations)]
             if name == "MomentWidgets" else []
@@ -269,9 +272,11 @@ def generate():
         **common_info, "CFBundleDisplayName": "Moment", "CFBundlePackageType": "APPL",
         "LSRequiresIPhoneOS": True, "UILaunchScreen": {},
         "NSSupportsLiveActivities": True,
+        "NSFaceIDUsageDescription": "Unlock private events in Moment.",
         "NSCalendarsFullAccessUsageDescription": "Moment lets you select a calendar event to create a countdown.",
         "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": False},
-        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationLandscapeLeft",
+                                             "UIInterfaceOrientationLandscapeRight"],
         "UISupportedInterfaceOrientations~ipad": ["UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown",
                                                   "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],
         "CFBundleURLTypes": [{"CFBundleURLName": "$(PRODUCT_BUNDLE_IDENTIFIER)", "CFBundleURLSchemes": ["moment"]}],
@@ -286,7 +291,8 @@ def generate():
     })
     write_plist("Moment/PrivacyInfo.xcprivacy", {
         "NSPrivacyTracking": False, "NSPrivacyCollectedDataTypes": [],
-        "NSPrivacyAccessedAPITypes": [], "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [{"NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+                                       "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]}], "NSPrivacyTrackingDomains": [],
     })
     print(f"Generated {PROJECT} ({len(objects)} objects)")
 

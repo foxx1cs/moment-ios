@@ -66,6 +66,6 @@ struct FolderSyncView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .momentScheme()
     }
 }

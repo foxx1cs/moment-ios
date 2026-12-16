@@ -1,7 +1,19 @@
 {
+  "057AA8984A62AE60ADB4C844": {
+    "isa": "PBXFileReference",
+    "path": "Moment/AppearanceEditor.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
   "BBFBD244C3A24588153FAB1A": {
     "isa": "PBXFileReference",
     "path": "Moment/CalendarImportView.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
+  "9BE6BD525A0A0E5EC3D9DE58": {
+    "isa": "PBXFileReference",
+    "path": "Moment/Celebration.swift",
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
@@ -20,6 +32,12 @@
   "54DBE9C74D58C24C91F3D046": {
     "isa": "PBXFileReference",
     "path": "Moment/EventBackup.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
+  "9C5DBE5548781B60EC4AE7D1": {
+    "isa": "PBXFileReference",
+    "path": "Moment/EventCatalog.swift",
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
@@ -89,9 +107,21 @@
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
+  "835A1A151960D7ACED2760BF": {
+    "isa": "PBXFileReference",
+    "path": "Moment/MomentShortcuts.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
   "E87FCC0FD3A3720C9AEBE6F3": {
     "isa": "PBXFileReference",
     "path": "Moment/NotificationStatusView.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
+  "19F34A66F4F552698BD118CD": {
+    "isa": "PBXFileReference",
+    "path": "Moment/PreferencesView.swift",
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
@@ -104,6 +134,18 @@
   "B28215922115674A3075B348": {
     "isa": "PBXFileReference",
     "path": "Moment/ReminderScheduler.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
+  "79941F8CABA51611D5474360": {
+    "isa": "PBXFileReference",
+    "path": "Moment/Scenes.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
+  "116CE3BD8EAF66E47DCC6CF5": {
+    "isa": "PBXFileReference",
+    "path": "Moment/SmartDate.swift",
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
@@ -128,6 +170,12 @@
   "3F4CD74B1FBCC3CFC02A39EE": {
     "isa": "PBXFileReference",
     "path": "Shared/CountdownEvent.swift",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "sourcecode.swift"
+  },
+  "42D6D327D718E043A74E967F": {
+    "isa": "PBXFileReference",
+    "path": "Shared/EventPresentation.swift",
     "sourceTree": "<group>",
     "lastKnownFileType": "sourcecode.swift"
   },
@@ -239,6 +287,12 @@
     "sourceTree": "<group>",
     "lastKnownFileType": "text.json.xcstrings"
   },
+  "CBD3F5783C42F11C444E10B2": {
+    "isa": "PBXFileReference",
+    "path": "Localization/AppShortcuts.xcstrings",
+    "sourceTree": "<group>",
+    "lastKnownFileType": "text.json.xcstrings"
+  },
   "2C94172D67DA116C7BB32C13": {
     "isa": "PBXFileReference",
     "path": "Config/Shared.xcconfig",
@@ -294,10 +348,13 @@
   "A0233C3C2E52780D419DE39D": {
     "isa": "PBXGroup",
     "children": [
+      "057AA8984A62AE60ADB4C844",
       "BBFBD244C3A24588153FAB1A",
+      "9BE6BD525A0A0E5EC3D9DE58",
       "19193EF35C46C9D9A9535C4D",
       "E36D93186BBD3D54600555F5",
       "54DBE9C74D58C24C91F3D046",
+      "9C5DBE5548781B60EC4AE7D1",
       "5FC027410D7D3AFE751AC12F",
       "B6B3A97C4EC3860F90777F12",
       "36AB44FF1782E4F54F6A0F35",
@@ -309,9 +366,13 @@
       "F84D305F991EFDF8153AC7F9",
       "0EF10EA8D0B082C023DAB385",
       "36F5F674DB6739F108BC3034",
+      "835A1A151960D7ACED2760BF",
       "E87FCC0FD3A3720C9AEBE6F3",
+      "19F34A66F4F552698BD118CD",
       "BFD3E8F3032B0766E743B13E",
       "B28215922115674A3075B348",
+      "79941F8CABA51611D5474360",
+      "116CE3BD8EAF66E47DCC6CF5",
       "72FCB45AF0097F140DAD221F",
       "26B074AA5E0474BB510E10CC",
       "B4E5998C67ADF64E0E9F2043",
@@ -325,6 +386,7 @@
     "children": [
       "918423514CE1816B2B950DCF",
       "3F4CD74B1FBCC3CFC02A39EE",
+      "42D6D327D718E043A74E967F",
       "0A755B712A4569FBE85047C7",
       "5399B7D0B17BF2F627D0F784",
       "761E1B62E5DB0F2CDBC7FA30"
@@ -368,7 +430,8 @@
     "isa": "PBXGroup",
     "children": [
       "F9A138342A0D85067878C934",
-      "9F5CEC833EF00F1FE211E692"
+      "9F5CEC833EF00F1FE211E692",
+      "CBD3F5783C42F11C444E10B2"
     ],
     "sourceTree": "<group>",
     "name": "Localization"
@@ -417,9 +480,17 @@
     "sourceTree": "<group>",
     "name": "root"
   },
+  "FFFDA49FD0D7823F89B84C90": {
+    "isa": "PBXBuildFile",
+    "fileRef": "057AA8984A62AE60ADB4C844"
+  },
   "B6E3D57F17333987A4249149": {
     "isa": "PBXBuildFile",
     "fileRef": "BBFBD244C3A24588153FAB1A"
+  },
+  "24C33683F3A954F14FEB1910": {
+    "isa": "PBXBuildFile",
+    "fileRef": "9BE6BD525A0A0E5EC3D9DE58"
   },
   "A60602A2FE065EC68FA677D8": {
     "isa": "PBXBuildFile",
@@ -432,6 +503,10 @@
   "A0A0F7AF6C24F165062FCBB1": {
     "isa": "PBXBuildFile",
     "fileRef": "54DBE9C74D58C24C91F3D046"
+  },
+  "CEFAD829463F03CEFB855DC5": {
+    "isa": "PBXBuildFile",
+    "fileRef": "9C5DBE5548781B60EC4AE7D1"
   },
   "78F90F440508A43D416E8B33": {
     "isa": "PBXBuildFile",
@@ -477,9 +552,17 @@
     "isa": "PBXBuildFile",
     "fileRef": "36F5F674DB6739F108BC3034"
   },
+  "8F7AA2C7A1FFA3791E85378B": {
+    "isa": "PBXBuildFile",
+    "fileRef": "835A1A151960D7ACED2760BF"
+  },
   "3CFC9CC90FBB3E5427555D3B": {
     "isa": "PBXBuildFile",
     "fileRef": "E87FCC0FD3A3720C9AEBE6F3"
+  },
+  "F3671A403D17529703E159E1": {
+    "isa": "PBXBuildFile",
+    "fileRef": "19F34A66F4F552698BD118CD"
   },
   "4B2E32230CA09BB489753F26": {
     "isa": "PBXBuildFile",
@@ -488,6 +571,14 @@
   "93164A455EFB3BFCA8E38923": {
     "isa": "PBXBuildFile",
     "fileRef": "B28215922115674A3075B348"
+  },
+  "F0CAF4A23532433E9096C19B": {
+    "isa": "PBXBuildFile",
+    "fileRef": "79941F8CABA51611D5474360"
+  },
+  "6EA631FBE05ED2F203790465": {
+    "isa": "PBXBuildFile",
+    "fileRef": "116CE3BD8EAF66E47DCC6CF5"
   },
   "C24E903A8213912D19BFD4FC": {
     "isa": "PBXBuildFile",
@@ -505,6 +596,10 @@
     "isa": "PBXBuildFile",
     "fileRef": "3F4CD74B1FBCC3CFC02A39EE"
   },
+  "C5B999AB10C7A03574A53235": {
+    "isa": "PBXBuildFile",
+    "fileRef": "42D6D327D718E043A74E967F"
+  },
   "B0001EB78709ABA430F785B6": {
     "isa": "PBXBuildFile",
     "fileRef": "0A755B712A4569FBE85047C7"
@@ -521,10 +616,13 @@
     "isa": "PBXSourcesBuildPhase",
     "buildActionMask": 2147483647,
     "files": [
+      "FFFDA49FD0D7823F89B84C90",
       "B6E3D57F17333987A4249149",
+      "24C33683F3A954F14FEB1910",
       "A60602A2FE065EC68FA677D8",
       "EBDB1D7C1E4043E5F33792DC",
       "A0A0F7AF6C24F165062FCBB1",
+      "CEFAD829463F03CEFB855DC5",
       "78F90F440508A43D416E8B33",
       "9CC49C95D783BAA29715C288",
       "0D56F6CF8B924FAD4EC55A4B",
@@ -536,13 +634,18 @@
       "F23F5A57CEAA1DEDB2E22E6D",
       "69E0E1E6A54CB55E7F7C99E2",
       "482EFD5EE963C2042876D80A",
+      "8F7AA2C7A1FFA3791E85378B",
       "3CFC9CC90FBB3E5427555D3B",
+      "F3671A403D17529703E159E1",
       "4B2E32230CA09BB489753F26",
       "93164A455EFB3BFCA8E38923",
+      "F0CAF4A23532433E9096C19B",
+      "6EA631FBE05ED2F203790465",
       "C24E903A8213912D19BFD4FC",
       "BF201513042AAEEEB4628CD7",
       "014D1AC50AFEBEA41FB3B23A",
       "8B38E40FE91C38E2BFBC7518",
+      "C5B999AB10C7A03574A53235",
       "B0001EB78709ABA430F785B6",
       "80AE089AF1F8EA907613B34D",
       "AEF13F4BF4BA0DEB5427061C"
@@ -571,6 +674,10 @@
     "isa": "PBXBuildFile",
     "fileRef": "9F5CEC833EF00F1FE211E692"
   },
+  "49B3714905921D570DA2807E": {
+    "isa": "PBXBuildFile",
+    "fileRef": "CBD3F5783C42F11C444E10B2"
+  },
   "196B11345E7306858216DCAD": {
     "isa": "PBXResourcesBuildPhase",
     "buildActionMask": 2147483647,
@@ -578,7 +685,8 @@
       "812D29B88506A296EB6A6063",
       "59BE9C7E3A5319931E77E56F",
       "96C03CA618DDF52180C668A1",
-      "A1AE5CEA689889EE21A8A291"
+      "A1AE5CEA689889EE21A8A291",
+      "49B3714905921D570DA2807E"
     ],
     "runOnlyForDeploymentPostprocessing": 0
   },
@@ -621,6 +729,11 @@
       "INFOPLIST_FILE": "Config/Moment-Info.plist",
       "CODE_SIGN_ENTITLEMENTS": "Config/Moment.entitlements",
       "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+      "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES": [
+        "Midnight",
+        "Dusk",
+        "Aurora"
+      ],
       "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
       "ENABLE_PREVIEWS": "YES",
       "LD_RUNPATH_SEARCH_PATHS": [
@@ -640,6 +753,11 @@
       "INFOPLIST_FILE": "Config/Moment-Info.plist",
       "CODE_SIGN_ENTITLEMENTS": "Config/Moment.entitlements",
       "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+      "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES": [
+        "Midnight",
+        "Dusk",
+        "Aurora"
+      ],
       "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
       "ENABLE_PREVIEWS": "YES",
       "LD_RUNPATH_SEARCH_PATHS": [
@@ -703,6 +821,10 @@
     "isa": "PBXBuildFile",
     "fileRef": "3F4CD74B1FBCC3CFC02A39EE"
   },
+  "E5E924DA5EB4226B53534611": {
+    "isa": "PBXBuildFile",
+    "fileRef": "42D6D327D718E043A74E967F"
+  },
   "119CE69A2A74ACD6E32BFF0C": {
     "isa": "PBXBuildFile",
     "fileRef": "0A755B712A4569FBE85047C7"
@@ -725,6 +847,7 @@
       "07A212FE55B80E249B3CBEF4",
       "E449061B5AC58D6DEDC49C6F",
       "5E74AC00EE88F8B3B109602D",
+      "E5E924DA5EB4226B53534611",
       "119CE69A2A74ACD6E32BFF0C",
       "7908B1A4C93DB130CC2D1D50",
       "99D8256629BAA5B784158E98"

@@ -28,6 +28,8 @@
 	<dict/>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock private events in Moment.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Moment lets you select a calendar event to create a countdown.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -38,6 +40,8 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

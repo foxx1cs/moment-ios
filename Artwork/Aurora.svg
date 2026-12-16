@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="night" x2=".8" y2=".95"><stop stop-color="#060e33"/><stop offset=".45" stop-color="#214296"/><stop offset="1" stop-color="#161330"/></linearGradient>
+ <linearGradient id="glow" x2="0" y2="1"><stop stop-color="#41cee9" stop-opacity="0"/><stop offset=".73" stop-color="#3dffcc" stop-opacity=".85"/><stop offset="1" stop-color="#afffc8"/></linearGradient>
+ <linearGradient id="violet" x2=".2" y2=".9"><stop stop-color="#610d8f" stop-opacity="0"/><stop offset="1" stop-color="#746dff"/></linearGradient>
+</defs>
+<path fill="url(#night)" d="M0 0H1024V1024H0Z"/>
+<path d="M-50 -40H1060V670C710 540 500 144 -50 530Z" fill="url(#violet)"/>
+<path d="M-50 -40H1060V180C700 566 590 -153 -50 392Z" fill="url(#glow)"/>
+<path d="M-50 470H1060V837C844 519 371 1130 -50 732Z" fill="url(#glow)" opacity=".92"/>
+<path d="M-50 780Q230 1070 767 850T1080 730V1070H-50Z" fill="#111736" opacity=".55"/>
+<path d="M275 716V330L512 580L749 330V716" fill="none" stroke="#fff" stroke-width="88" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -82,7 +82,7 @@ struct TimeZonePicker: View {
                     Text(label).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if selection == id { Image(systemName: "checkmark").foregroundStyle(Palette.aqua) }
+                if selection == id { Image(systemName: "checkmark").foregroundStyle(Palette.tint) }
             }
             .contentShape(Rectangle())
         }

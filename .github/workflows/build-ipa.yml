@@ -8,6 +8,10 @@ on:
         type: choice
         default: macos-15
         options: [macos-15, macos-15-intel]
+      simulator_only:
+        description: Run simulator validation without packaging an IPA
+        type: boolean
+        default: false
       publish_release:
         description: Publish this app version, sources and build notes as a GitHub Release
         type: boolean
@@ -32,16 +36,17 @@ permissions:
 
 jobs:
   build:
+    if: inputs.simulator_only != true
     runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Build device archive and package IPA
         run: bash Scripts/build_ipa.sh
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Moment-unsigned-IPA
           path: build/Moment-unsigned.ipa
@@ -50,7 +55,7 @@ jobs:
           compression-level: 0
       - name: Upload build log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Moment-build-log
           path: build/ipa-build.log
@@ -64,7 +69,7 @@ jobs:
     runs-on: ${{ inputs.test_runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Boot iPhone simulator
         timeout-minutes: 10
         run: bash Scripts/test_ios.sh prepare
@@ -92,7 +97,7 @@ jobs:
           fi
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Moment-test-results
           path: |
@@ -112,9 +117,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download unsigned IPA
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: Moment-unsigned-IPA
           path: dist/unsigned

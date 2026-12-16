@@ -79,7 +79,7 @@ struct CalendarImportView: View {
                 if phase == .active && !loading { Task { await refresh() } }
             }
         }
-        .preferredColorScheme(.dark)
+        .momentScheme()
     }
 
     private func refresh() async {

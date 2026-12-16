@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <radialGradient id="space" cx=".23" cy=".03" r="1.15"><stop stop-color="#343874"/><stop offset=".68" stop-color="#101326"/><stop offset="1" stop-color="#070919"/></radialGradient>
+ <linearGradient id="light" x2=".28" y2="1"><stop stop-color="#f8ffff"/><stop offset=".72" stop-color="#abfff2"/><stop offset="1" stop-color="#5becdb"/></linearGradient>
+ <path id="star" d="M0 -48Q4 -4 48 0Q4 4 0 48Q-4 4 -48 0Q-4 -4 0 -48" fill="#edfff8"/>
+</defs>
+<path fill="url(#space)" d="M0 0H1024V1024H0Z"/>
+<g fill="none" stroke="#99bbff" stroke-width="4" opacity=".27" transform="rotate(-34 512 512)">
+ <ellipse cx="512" cy="512" rx="475" ry="309"/><ellipse cx="512" cy="512" rx="578" ry="368"/>
+</g>
+<circle cx="153" cy="745" r="20" fill="#7ef3ed"/>
+<circle cx="377" cy="170" r="10" fill="#8f99ef"/>
+<circle cx="853" cy="772" r="9" fill="#b9bbff"/>
+<g xmlns:xlink="http://www.w3.org/1999/xlink">
+ <use xlink:href="#star" transform="translate(633 199) scale(1.37)"/>
+ <use xlink:href="#star" transform="translate(846 413) scale(.5)"/>
+ <use xlink:href="#star" transform="translate(391 835) scale(.55)"/>
+</g>
+<path d="M275 716V330L512 580L749 330V716" fill="none" stroke="url(#light)" stroke-width="88" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

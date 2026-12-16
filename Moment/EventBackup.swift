@@ -9,7 +9,7 @@ struct EventBackupDocument: FileDocument {
     let archive: EventArchive
 
     init(archive: EventArchive) {
-        self.archive = EventArchive(events: archive.events, pinnedID: archive.pinnedID)
+        self.archive = archive.publicArchive
     }
 
     init(configuration: ReadConfiguration) throws {

@@ -7,7 +7,7 @@ struct MomentWidgets: Widget {
                                intent: CountdownConfiguration.self,
                                provider: CountdownProvider()) { entry in
             CountdownWidgetView(entry: entry)
-                .containerBackground(for: .widget) { Palette.background }
+                .containerBackground(for: .widget) { Palette.night }
         }
         .configurationDisplayName("Тот самый момент")
         .description("Отсчёт до секунды. Название и дату можно задать прямо в настройках виджета, без синхронизации с приложением.")

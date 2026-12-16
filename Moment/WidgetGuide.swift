@@ -15,12 +15,12 @@ struct WidgetGuide: View {
                             Text("Для выбора события из приложения нужны App Groups в подписи приложения и виджета. Выберите «Вручную», чтобы указать название, дату, время и секунды прямо в настройках виджета.")
                                 .font(.subheadline)
                         }
-                        .foregroundStyle(Palette.aqua)
+                        .foregroundStyle(Palette.tint)
                         .padding(20)
                         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 20))
                     }
                     VStack(spacing: 18) {
-                        Image(systemName: "lock.fill").font(.title2).foregroundStyle(Palette.aqua)
+                        Image(systemName: "lock.fill").font(.title2).foregroundStyle(Palette.tint)
                         Text("Ближе с каждой\nсекундой.")
                             .font(.system(size: 34, weight: .semibold, design: .rounded))
                             .multilineTextAlignment(.center)
@@ -33,9 +33,9 @@ struct WidgetGuide: View {
                             Text("ЧАСЫ : МИНУТЫ : СЕКУНДЫ")
                                 .font(.system(size: 8, weight: .medium)).tracking(1.5).opacity(0.6)
                         }
-                        .padding(20).foregroundStyle(Palette.aqua)
+                        .padding(20).foregroundStyle(Palette.tint)
                         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.aqua.opacity(0.2)))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Palette.tint.opacity(0.2)))
                         Text("ПРИМЕР ВИДЖЕТА").font(.system(size: 9, weight: .semibold)).tracking(2)
                             .foregroundStyle(Palette.muted)
                     }
@@ -65,14 +65,14 @@ struct WidgetGuide: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } } }
         }
-        .preferredColorScheme(.dark)
+        .momentScheme()
     }
 
     private func step(_ number: Int, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 16) {
             Text("\(number)").font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Palette.aqua).frame(width: 32, height: 32)
-                .background(Palette.aqua.opacity(0.1), in: Circle())
+                .foregroundStyle(Palette.tint).frame(width: 32, height: 32)
+                .background(Palette.tint.opacity(0.1), in: Circle())
             VStack(alignment: .leading, spacing: 6) {
                 Text(LocalizedStringKey(title)).font(.system(size: 16, weight: .semibold))
                 Text(LocalizedStringKey(text)).font(.system(size: 14)).foregroundStyle(Palette.muted)

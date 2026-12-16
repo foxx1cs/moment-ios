@@ -47,7 +47,7 @@ enum ReminderScheduler {
         let requests = Dictionary(uniqueKeysWithValues: existing.map { ($0.identifier, $0) })
         for reminder in reminders {
             let content = UNMutableNotificationContent()
-            content.title = reminder.event.title
+            content.title = reminder.event.reminderTitle
             content.body = reminder.offset == 0
                 ? String(localized: "Настал момент, которого вы ждали.")
                 : String(localized: "Скоро наступит ваш момент.")
@@ -71,6 +71,7 @@ enum ReminderScheduler {
 final class NotificationRouter: ObservableObject {
     static let shared = NotificationRouter()
     @Published var pendingEventID: UUID?
+    @Published var openCatalog = false
 }
 
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {

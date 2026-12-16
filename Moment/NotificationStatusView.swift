@@ -57,7 +57,7 @@ struct NotificationStatusView: View {
             .task(id: scenePhase) { if scenePhase == .active { await refresh() } }
             .refreshable { await refresh() }
         }
-        .preferredColorScheme(.dark)
+        .momentScheme()
     }
 
     private func requestAccess() async {

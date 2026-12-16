@@ -17,7 +17,7 @@ enum ReminderPlan {
 
     static func make(events: [CountdownEvent], now: Date, calendar: Calendar = .current) -> [PlannedReminder] {
         var reminders: [PlannedReminder] = []
-        for event in events {
+        for event in events where !event.countsUp {
             let offsets = Set(event.reminderOffsets).filter { (0...maximumOffset).contains($0) }
             guard !offsets.isEmpty else { continue }
             var occurrence = event.nextOccurrence(after: now, calendar: calendar)

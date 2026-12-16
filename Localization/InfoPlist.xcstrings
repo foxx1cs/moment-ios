@@ -16,6 +16,22 @@
           }
         }
       }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment использует Face ID, чтобы открыть личные события."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment uses Face ID to unlock your private events."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

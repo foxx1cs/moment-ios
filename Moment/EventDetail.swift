@@ -109,7 +109,7 @@ struct EventDetail: View {
                 Button("Понятно") { store.errorMessage = nil }
             } message: { Text(store.errorMessage ?? "") }
         }
-        .preferredColorScheme(.dark)
+        .momentScheme()
     }
 
 }

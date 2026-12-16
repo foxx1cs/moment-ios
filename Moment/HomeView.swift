@@ -6,7 +6,7 @@ struct HomeView: View {
     @EnvironmentObject private var notificationRouter: NotificationRouter
     @Environment(\.scenePhase) private var scenePhase
     private enum Sheet: Hashable, Identifiable {
-        case editor, guide, details(UUID), notifications, calendar, imported, sync
+        case editor, guide, details(UUID), notifications, calendar, imported, sync, catalog, trash, settings
         var id: Self { self }
     }
 
@@ -15,7 +15,8 @@ struct HomeView: View {
     @State private var referenceDate = Date.now
     @State private var showSearch = false
     @FocusState private var searchFocused: Bool
-    @State private var showCompleted = false
+    private enum SectionMode { case future, elapsed, past }
+    @State private var mode: SectionMode = .future
     @State private var searchQuery = ""
     @State private var selectedCategory = "all"
     @State private var sortByName = false
@@ -27,13 +28,13 @@ struct HomeView: View {
     @State private var backupMessage = ""
 
     var body: some View {
-        let nextChange = store.events.lazy.map { $0.nextOccurrence(after: referenceDate) }
+        let nextChange = store.events.lazy.filter { !$0.countsUp }.map { $0.nextOccurrence(after: referenceDate) }
             .filter { $0 > referenceDate }.min()
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     header
-                    if let event = store.archive.featured(at: referenceDate) {
+                    if let event = store.visibleArchive.featured(at: referenceDate) {
                         Button { sheet = .details(event.id) } label: {
                             FeaturedCountdown(event: event)
                         }
@@ -42,6 +43,14 @@ struct HomeView: View {
                         .accessibilityLabel(event.title)
                         .accessibilityValue(event.nextOccurrence(after: referenceDate).formatted(date: .long, time: .standard))
                         .accessibilityHint("Открыть событие")
+                    } else if store.hasPrivateEvents && !store.hasPrivateAccess && !store.archive.events.isEmpty {
+                        VStack(spacing: 12) {
+                            PrivateAccessButton()
+                            Text("Личные события скрыты").font(.headline)
+                            Text("Нажмите на замок, чтобы открыть их.").font(.footnote).foregroundStyle(Palette.muted)
+                        }
+                        .padding(28).frame(maxWidth: .infinity)
+                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 28))
                     } else {
                         emptyHero
                     }
@@ -53,11 +62,12 @@ struct HomeView: View {
                 .padding(.bottom, 32)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
-                .modifier(HomeCountdownClock(running: nextChange != nil))
+                .modifier(HomeCountdownClock(running: nextChange != nil || store.events.contains(where: { $0.countsUp })))
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Palette.background)
             .toolbar(.hidden, for: .navigationBar)
+            .overlay { CelebrationLayer() }
             .sheet(item: $sheet, onDismiss: presentQueuedSheet, content: sheetContent)
             .task(id: nextChange) {
                 // Only timer labels need a one-second cadence. Rebuild the list at a deadline.
@@ -102,6 +112,11 @@ struct HomeView: View {
                 open(.details(id))
                 notificationRouter.pendingEventID = nil
             }
+            .onChange(of: notificationRouter.openCatalog, initial: true) { _, requested in
+                guard requested else { return }
+                open(.catalog)
+                notificationRouter.openCatalog = false
+            }
             .onOpenURL { url in
                 guard url.scheme == "moment" else { return }
                 if url.host == "widgets" {
@@ -134,6 +149,20 @@ struct HomeView: View {
         switch destination {
         case .editor:
             EventEditor(onSaved: showNewEvent)
+        case .settings:
+            PreferencesView()
+        case .trash:
+            TrashView()
+        case .catalog:
+            CatalogView(onOpen: { id in
+                queuedSheet = .details(id)
+                sheet = nil
+            }, onAdded: {
+                selectedCategory = "all"
+                mode = .future
+                searchQuery = ""
+                showSearch = false
+            })
         case .guide:
             WidgetGuide()
         case .details(let id):
@@ -153,11 +182,11 @@ struct HomeView: View {
         }
     }
 
-    private func showNewEvent() {
+    private func showNewEvent(_ event: CountdownEvent) {
         selectedCategory = "all"
         searchQuery = ""
         showSearch = false
-        showCompleted = false
+        mode = event.countsUp ? .elapsed : .future
     }
 
     private var header: some View {
@@ -165,12 +194,21 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("Moment")
                     .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.65)
             }
-            Spacer(minLength: 10)
+            Spacer(minLength: 6)
+            if store.hasPrivateEvents || store.hasPrivateAccess { PrivateAccessButton() }
+            Button { sheet = .catalog } label: {
+                Image(systemName: "square.grid.2x2")
+                    .font(.title3).frame(width: 40, height: 44)
+            }
+            .accessibilityLabel("Каталог")
+            .accessibilityIdentifier("openCatalog")
+            .disabled(!store.isLoaded)
             Button { sheet = .editor } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 21, weight: .medium))
-                    .foregroundStyle(Palette.aqua)
+                    .foregroundStyle(Palette.tint)
                     .frame(width: 48, height: 48)
                     .background(Palette.surface, in: Circle())
             }
@@ -178,6 +216,11 @@ struct HomeView: View {
             .accessibilityIdentifier("addEventButton")
             .disabled(!store.isLoaded)
             Menu {
+                Button("Настройки", systemImage: "gearshape") { sheet = .settings }
+                    .accessibilityIdentifier("openSettings")
+                Button("Корзина", systemImage: "trash") { sheet = .trash }
+                    .accessibilityIdentifier("openTrash")
+                Divider()
                 Button("Импорт из календаря", systemImage: "calendar.badge.plus") { sheet = .calendar }
                 Button("Состояние уведомлений", systemImage: "bell.badge") { sheet = .notifications }
                 if store.folderSync != nil {
@@ -267,11 +310,12 @@ struct HomeView: View {
                   query.isEmpty || event.title.localizedStandardContains(query)
                     || event.note.localizedStandardContains(query) else { return nil }
             let date = event.nextOccurrence(after: now)
-            guard (date <= now) == showCompleted else { return nil }
+            let section: SectionMode = event.countsUp ? .elapsed : (date > now ? .future : .past)
+            guard section == mode else { return nil }
             return (event, date)
         }.sorted {
             if sortByName { return $0.event.title.localizedStandardCompare($1.event.title) == .orderedAscending }
-            return showCompleted ? $0.date > $1.date : $0.date < $1.date
+            return mode != .future ? $0.date > $1.date : $0.date < $1.date
         }
         return LazyVStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
@@ -291,11 +335,9 @@ struct HomeView: View {
                 Menu {
                     Picker("Категория", selection: $selectedCategory) {
                         Text("Все категории").tag("all")
-                        Text("Личное").tag("personal")
-                        Text("Игры").tag("games")
-                        Text("Путешествия").tag("travel")
-                        Text("Праздники").tag("celebration")
-                        Text("Другое").tag("other")
+                        ForEach(EventGroup.available(in: store.events), id: \.self) { key in
+                            Text(EventGroup.name(key)).tag(key)
+                        }
                     }
                     Picker("Сортировка", selection: $sortByName) {
                         Text("По дате").tag(false)
@@ -308,13 +350,7 @@ struct HomeView: View {
                 }
                 .accessibilityLabel("Фильтры и сортировка")
             }
-            if selectedCategory != "all" {
-                Button {
-                    selectedCategory = "all"
-                } label: {
-                    Label("Сбросить фильтр", systemImage: "xmark.circle.fill").font(.subheadline)
-                }
-            }
+            groupBar
             if showSearch {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
@@ -337,15 +373,17 @@ struct HomeView: View {
                 .frame(height: 46)
                 .background(Palette.surface, in: RoundedRectangle(cornerRadius: 15))
             }
-            Picker("События", selection: $showCompleted) {
-                Text("Впереди").tag(false)
-                Text("Завершённые").tag(true)
+            Picker("События", selection: $mode) {
+                Text("Впереди").tag(SectionMode.future)
+                Text("С момента").tag(SectionMode.elapsed)
+                Text("Завершённые").tag(SectionMode.past)
             }
             .pickerStyle(.segmented)
             if events.isEmpty {
                 Text(!query.isEmpty || selectedCategory != "all"
                      ? "События не найдены. Попробуйте другой запрос."
-                     : showCompleted ? "Здесь будут ваши прошедшие моменты."
+                     : mode == .past ? "Здесь будут ваши прошедшие моменты."
+                     : mode == .elapsed ? "Выберите «С момента» в редакторе, чтобы считать прошедшее время."
                      : "Добавьте то, чего ждёте с нетерпением.")
                     .font(.subheadline).foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -359,7 +397,7 @@ struct HomeView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        if pinned || item.date > now {
+                        if pinned || event.countsUp || item.date > now {
                             Button(pinned ? "Открепить" : "Сделать главным", systemImage: pinned ? "pin.slash" : "pin") {
                                 store.togglePin(event)
                             }
@@ -371,12 +409,35 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder private var groupBar: some View {
+        let categories = Set(store.events.map(\.category))
+        if categories.count > 1 || selectedCategory != "all" {
+            let keys = EventGroup.available(in: store.events).filter { categories.contains($0) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(["all"] + keys, id: \.self) { key in
+                        let selected = selectedCategory == key
+                        Button { selectedCategory = key } label: {
+                            Text(key == "all" ? String(localized: "Все") : EventGroup.name(key))
+                                .font(.subheadline.weight(.medium)).lineLimit(1)
+                                .foregroundStyle(selected ? Palette.ink : Color.primary)
+                                .padding(.horizontal, 15).frame(minHeight: 40)
+                                .background(selected ? Palette.aqua : Palette.surface, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+        }
+    }
+
     private var widgetBanner: some View {
         Button { sheet = .guide } label: {
             HStack(spacing: 14) {
                 Image(systemName: "lock.rectangle.stack")
                     .font(.system(size: 25, weight: .light))
-                    .foregroundStyle(Palette.aqua)
+                    .foregroundStyle(Palette.tint)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(store.widgetsAvailable ? "Всегда перед глазами" : "Виджет с ручной настройкой")
                         .font(.system(size: 14, weight: .semibold))
@@ -434,25 +495,26 @@ private struct EventRow: View {
             HStack(spacing: 14) {
                 Image(systemName: event.symbol)
                     .font(.system(size: 21))
-                    .foregroundStyle(event.theme.color)
+                    .foregroundStyle(event.theme.accent)
                     .frame(width: 48, height: 52)
-                    .background(event.theme.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                    .background(event.theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Text(event.title).font(.system(size: 15, weight: .medium)).lineLimit(1)
-                        if pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Palette.aqua) }
+                        if event.isPrivate { Image(systemName: "lock.fill").font(.caption2) }
+                        if pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Palette.tint) }
                     }
                     Text(target.formatted(date: .abbreviated, time: .shortened))
                         .font(.system(size: 11)).foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 4) {
-                    let time = CountdownComponents(deadline: target, now: now)
-                    Text(time.isFinished ? "✓" : String(format: "%02d:%02d:%02d", time.hours, time.minutes, time.seconds))
+                    let time = event.displayTime(at: now)
+                    Text(time.isFinished && !event.countsUp ? "✓" : String(format: "%02d:%02d:%02d", time.hours, time.minutes, time.seconds))
                         .font(.system(size: 16, weight: .medium, design: .rounded))
-                        .monospacedDigit().foregroundStyle(event.theme.color)
+                        .monospacedDigit().foregroundStyle(event.theme.accent)
                     Group {
-                        if time.isFinished {
+                        if time.isFinished && !event.countsUp {
                             Text("Настал")
                         } else if time.days > 0 {
                             Text(Duration.seconds(time.days * 86_400).formatted(.units(allowed: [.days], width: .wide)))
@@ -462,7 +524,7 @@ private struct EventRow: View {
                 }
             }
             ProgressView(value: event.progress(at: now))
-                .tint(event.theme.color)
+                .tint(event.theme.accent)
                 .padding(.leading, 62)
                 .scaleEffect(y: 0.7)
                 .accessibilityLabel("Прогресс до события")

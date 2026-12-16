@@ -6,13 +6,20 @@ struct EventArchive: Codable, Equatable, Sendable {
 
     // Revision metadata is excluded from user backups and widget copies.
     var syncHistory: [String: EventRevision]?
+    var trash: [DeletedEvent]?
 
     var pinnedEvent: CountdownEvent? { featured(at: .now) }
 
     func featured(at now: Date) -> CountdownEvent? {
         var upcoming: (event: CountdownEvent, date: Date)?
         var latest: (event: CountdownEvent, date: Date)?
+        var since: CountdownEvent?
         for event in events {
+            if event.countsUp {
+                if event.id == pinnedID { return event }
+                if since == nil || event.date > since!.date { since = event }
+                continue
+            }
             let date = event.nextOccurrence(after: now)
             if date > now {
                 if event.id == pinnedID { return event }
@@ -21,17 +28,18 @@ struct EventArchive: Codable, Equatable, Sendable {
                 latest = (event, date)
             }
         }
-        return upcoming?.event ?? latest?.event
+        return upcoming?.event ?? since ?? latest?.event
     }
 
     var widgetArchive: EventArchive {
-        let summaries = events.map { event in
+        let visible = publicArchive
+        let summaries = visible.events.map { event in
             var summary = event
             summary.photoData = nil
             summary.note = ""
             return summary
         }
-        return EventArchive(events: summaries, pinnedID: pinnedID)
+        return EventArchive(events: summaries, pinnedID: visible.pinnedID)
     }
 
 }
@@ -58,7 +66,12 @@ struct SharedStore {
     static let widgetKind = "MomentCountdown"
     private let fileURL: URL
 
-    init(fileURL: URL) { self.fileURL = fileURL }
+    private let protectWhenLocked: Bool
+
+    init(fileURL: URL, protectWhenLocked: Bool = false) {
+        self.fileURL = fileURL
+        self.protectWhenLocked = protectWhenLocked
+    }
 
     var hasArchive: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
 
@@ -68,7 +81,7 @@ struct SharedStore {
                                                  appropriateFor: nil, create: true)
         let directory = support.appendingPathComponent("Moment", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return SharedStore(fileURL: directory.appendingPathComponent(fileName))
+        return SharedStore(fileURL: directory.appendingPathComponent(fileName), protectWhenLocked: true)
     }
 
     static func live() throws -> SharedStore {
@@ -86,6 +99,6 @@ struct SharedStore {
 
     func write(_ archive: EventArchive) throws {
         let data = try JSONEncoder().encode(archive)
-        try data.write(to: fileURL, options: .atomic)
+        try data.write(to: fileURL, options: protectWhenLocked ? [.atomic, .completeFileProtection] : .atomic)
     }
 }

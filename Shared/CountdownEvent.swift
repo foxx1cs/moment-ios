@@ -17,13 +17,19 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
     var repeatStartYear: Int?
     var category: String
     var photoData: Data?
+    var appearance: CardAppearance
+    var countsUp: Bool
+    var isPrivate: Bool
+    var catalogID: String?
 
     init(id: UUID = UUID(), title: String, date: Date, createdAt: Date = .now,
          symbol: String = "sparkles", theme: EventTheme = .aqua, note: String = "",
          reminderOffsets: [Int] = [], repeatsAnnually: Bool = false,
          repeatMonth: Int? = nil, repeatDay: Int? = nil, repeatSecondsOfDay: Int? = nil,
          timeZoneID: String? = nil, repeatStartYear: Int? = nil,
-         category: String = "personal", photoData: Data? = nil) {
+         category: String = "personal", photoData: Data? = nil,
+         appearance: CardAppearance = CardAppearance(), countsUp: Bool = false,
+         isPrivate: Bool = false, catalogID: String? = nil) {
         self.id = id
         self.title = title
         self.date = date
@@ -37,6 +43,10 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         self.repeatStartYear = repeatsAnnually ? repeatStartYear : nil
         self.category = category
         self.photoData = photoData
+        self.appearance = appearance
+        self.countsUp = countsUp
+        self.isPrivate = isPrivate
+        self.catalogID = catalogID
         var repeatCalendar = Calendar.current
         if let timeZoneID, let zone = TimeZone(identifier: timeZoneID) {
             repeatCalendar.timeZone = zone
@@ -53,7 +63,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         case id, title, date, createdAt, symbol, theme, note, reminderOffsets
         case repeatsAnnually, repeatMonth, repeatDay, repeatSecondsOfDay, repeatStartYear
         case timeZoneID = "repeatTimeZoneID"
-        case category, photoData
+        case category, photoData, appearance, countsUp, isPrivate, catalogID
     }
 
     init(from decoder: Decoder) throws {
@@ -68,6 +78,10 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         reminderOffsets = try values.decodeIfPresent([Int].self, forKey: .reminderOffsets) ?? []
         category = try values.decodeIfPresent(String.self, forKey: .category) ?? "personal"
         photoData = try values.decodeIfPresent(Data.self, forKey: .photoData)
+        appearance = try values.decodeIfPresent(CardAppearance.self, forKey: .appearance) ?? CardAppearance()
+        countsUp = try values.decodeIfPresent(Bool.self, forKey: .countsUp) ?? false
+        isPrivate = try values.decodeIfPresent(Bool.self, forKey: .isPrivate) ?? false
+        catalogID = try values.decodeIfPresent(String.self, forKey: .catalogID)
         repeatsAnnually = try values.decodeIfPresent(Bool.self, forKey: .repeatsAnnually) ?? false
         repeatMonth = try values.decodeIfPresent(Int.self, forKey: .repeatMonth)
         repeatDay = try values.decodeIfPresent(Int.self, forKey: .repeatDay)
@@ -96,7 +110,7 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
     }
 
     func nextOccurrence(after now: Date, calendar: Calendar = .current) -> Date {
-        guard repeatsAnnually,
+        guard !countsUp, repeatsAnnually,
               let month = repeatMonth, (1...12).contains(month),
               let day = repeatDay, (1...31).contains(day),
               let seconds = repeatSecondsOfDay, (0..<86_400).contains(seconds) else { return date }
@@ -142,6 +156,10 @@ struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
     }
 
     func progress(at now: Date) -> Double {
+        if countsUp {
+            // The ring shows progress through the current 24-hour cycle.
+            return max(0, now.timeIntervalSince(date)).truncatingRemainder(dividingBy: 86_400) / 86_400
+        }
         let endDate = nextOccurrence(after: now)
         var startDate = createdAt
         if repeatsAnnually {
@@ -192,6 +210,11 @@ struct CountdownComponents: Equatable, Sendable {
     var minutes: Int { totalSeconds / 60 % 60 }
     var seconds: Int { totalSeconds % 60 }
     var isFinished: Bool { totalSeconds == 0 }
+
+    init(since start: Date, now: Date) {
+        let interval = now.timeIntervalSince(start)
+        totalSeconds = interval.isFinite ? Int(max(0, min(interval.rounded(.down), Double(Int.max / 2)))) : 0
+    }
 
     init(deadline: Date, now: Date) {
         // Recompute from the absolute deadline: no accumulated timer drift.
