@@ -36,10 +36,18 @@ shadow.paste((6, 83, 84, 85), (0, 12, size, size + 12), mark.getchannel("A"))
 image = Image.alpha_composite(image, shadow.filter(ImageFilter.GaussianBlur(14)))
 image = Image.alpha_composite(image, mark).convert("RGB")
 image.save(icon_dir / "AppIcon.png", optimize=True)
+# SwiftUI must resolve the settings preview from a regular image set.
+preview = assets / "PreviewAppIcon.imageset"
+preview.mkdir(exist_ok=True)
+(preview / "PreviewAppIcon.png").write_bytes((icon_dir / "AppIcon.png").read_bytes())
 
 def write(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n")
 
+write(preview / "Contents.json", {
+    "images": [{"filename": "PreviewAppIcon.png", "idiom": "universal", "scale": "1x"}],
+    "info": {"author": "xcode", "version": 1},
+})
 write(assets / "Contents.json", {"info": {"author": "xcode", "version": 1}})
 write(icon_dir / "Contents.json", {
     "images": [{"filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],

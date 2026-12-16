@@ -3720,6 +3720,16 @@
           }
         }
       }
+    },
+    "Если нижние поля не видны, проведите вверх внутри настроек виджета.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you can’t see all the fields, swipe up inside the widget settings."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

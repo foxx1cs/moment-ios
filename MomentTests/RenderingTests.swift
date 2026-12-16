@@ -95,6 +95,9 @@ final class RenderingTests: XCTestCase {
         XCTAssertEqual(Set(alternates.keys), Set(MomentIcon.allCases.compactMap(\.identifier)))
         for icon in MomentIcon.allCases {
             XCTAssertNotNil(UIImage(named: icon.previewName), "Missing icon preview " + icon.previewName)
+            let preview = Image(icon.previewName).resizable().frame(width: 56, height: 56)
+            let data = try XCTUnwrap(ImageRenderer(content: preview).uiImage?.pngData())
+            XCTAssertGreaterThan(data.count, 500, "Empty SwiftUI icon preview " + icon.previewName)
         }
         XCTAssertNotNil(bundle.object(forInfoDictionaryKey: "NSFaceIDUsageDescription"))
         let metadata = bundle.bundleURL.appendingPathComponent("Metadata.appintents/extract.actionsdata")

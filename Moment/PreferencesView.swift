@@ -34,9 +34,7 @@ enum MomentIcon: String, CaseIterable {
         case .aurora: return String(localized: "Сияние")
         }
     }
-    var previewName: String {
-        self == .original ? "AppIcon60x60" : "Preview" + rawValue
-    }
+    var previewName: String { "Preview" + rawValue }
 }
 
 struct PreferencesView: View {

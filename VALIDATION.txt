@@ -12,6 +12,11 @@ Release run: pending
 
 Install with Sideloadly. Use the same Apple ID and bundle identifier when updating. Keep MomentWidgets enabled. The manual timer works without App Groups. Selecting in-app events requires a shared App Group entitlement.
 
+Simulator coverage
+- 62 unit and rendering tests. These cover previous archives, second precision, time zones, recurrence, the date parser, privacy, reminders, Siri actions, trash, folder exchange, live scene frames and share card rendering.
+- 11 UI tests. These exercise event creation, Russian-language city search, a saved custom group, all three widget previews, alternate icon switching, themes, an elapsed event, locked data, a completion banner, landscape controls and SpringBoard's widget mode and style menus.
+- iPhone 16 Pro simulator on Apple Silicon. The test job runs with the manual widget configuration available and without requiring an App Group.
+
 Validation
 - Regenerate the Xcode project and validate its targets, resources, Swift syntax, four icons, three Siri phrases and Russian and English permission strings.
 - Run the unit and UI suites on an iPhone simulator. Check the system widget setup on an Apple Silicon runner.

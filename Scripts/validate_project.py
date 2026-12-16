@@ -156,7 +156,9 @@ def main():
     check({icon.stem for icon in assets.glob("*.appiconset")} ==
           {"AppIcon", "Midnight", "Dusk", "Aurora"}, "Missing launcher icon")
     check({icon.stem for icon in assets.glob("Preview*.imageset")} ==
-          {"PreviewMidnight", "PreviewDusk", "PreviewAurora"}, "Missing icon previews")
+          {"PreviewAppIcon", "PreviewMidnight", "PreviewDusk", "PreviewAurora"}, "Missing icon previews")
+    check((assets / "AppIcon.appiconset/AppIcon.png").read_bytes() ==
+          (assets / "PreviewAppIcon.imageset/PreviewAppIcon.png").read_bytes(), "Outdated primary icon preview")
     for catalog in assets.rglob("Contents.json"):
         content = json.loads(catalog.read_text())
         for entry in content.get("images", []):
@@ -165,7 +167,7 @@ def main():
                 check(file.exists(), f"Missing image {file}")
                 data = file.read_bytes()
                 check(data[:8] == b"\x89PNG\r\n\x1a\n", "Icon is not a PNG")
-                size = 168 if catalog.parent.name.endswith(".imageset") else 1024
+                size = 168 if catalog.parent.suffix == ".imageset" and catalog.parent.stem != "PreviewAppIcon" else 1024
                 check(int.from_bytes(data[16:20], "big") == size, f"Incorrect icon width: {file}")
                 check(int.from_bytes(data[20:24], "big") == size, f"Incorrect icon height: {file}")
                 check(data[25] == 2, "Icon must be opaque RGB")

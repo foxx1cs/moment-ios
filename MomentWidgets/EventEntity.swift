@@ -70,11 +70,11 @@ struct CountdownConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Секунды", default: 0, inclusiveRange: (0, 59))
     var seconds: Int
 
-    @Parameter(title: "С момента", default: false)
-    var countsUp: Bool
-
     @Parameter(title: "Стиль виджета", default: .classic)
     var style: WidgetAppearance
+
+    @Parameter(title: "С момента", default: false)
+    var countsUp: Bool
 
     @Parameter(title: "Событие из приложения")
     var event: CountdownEventEntity?
